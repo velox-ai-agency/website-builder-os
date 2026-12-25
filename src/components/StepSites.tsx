@@ -9,6 +9,7 @@ interface StepSitesProps {
   onGoToBuild: () => void;
   onWatch: (b: WebsiteBuild) => void;
   onStop: (b: WebsiteBuild) => void;
+  onResume?: (b: WebsiteBuild) => void;
   onRebuild: (b: WebsiteBuild) => void;
   onPublish: (b: WebsiteBuild) => void;
   onUnlink: (b: WebsiteBuild) => void;

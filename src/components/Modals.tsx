@@ -179,7 +179,7 @@ export const HelpModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
   <Backdrop onClose={onClose}>
     <div style={{ padding: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-        <h2 style={{ fontSize: 20, fontWeight: 600, margin: 0 }}>How Compass works</h2>
+        <h2 style={{ fontSize: 20, fontWeight: 600, margin: 0 }}>How Website Builder OS works</h2>
         <button type="button" className="btn-ghost" style={{ padding: 6 }} onClick={onClose}><X size={18} /></button>
       </div>
       <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14, lineHeight: 1.5, color: 'var(--text)' }}>

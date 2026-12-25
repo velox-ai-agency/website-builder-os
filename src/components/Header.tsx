@@ -52,11 +52,11 @@ export const Header: React.FC<HeaderProps> = ({
           type="button"
           className="brand"
           onClick={() => onSelectTab('design')}
-          aria-label="Compass home"
-          style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 10 }}
+          aria-label="Website Builder OS home"
+          style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 10, textAlign: 'left' }}
         >
-          <BrandMark size={28} />
-          <span className="brand-wordmark">Compass</span>
+          <BrandMark size={30} />
+          <span className="brand-wordmark" style={{ whiteSpace: 'nowrap' }}>Website Builder OS</span>
         </button>
 
         <nav className="main-nav" aria-label="Primary">
@@ -84,8 +84,8 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             className="tool-button"
             onClick={onOpenChat}
-            title="Ask Compass"
-            aria-label="Ask Compass"
+            title="Ask Website Builder OS"
+            aria-label="Ask Website Builder OS"
           >
             <MessageSquare size={17} />
           </button>
@@ -111,8 +111,8 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             className="account-avatar"
             onClick={onOpenHelp}
-            title="How Compass works"
-            aria-label="How Compass works"
+            title="How Website Builder OS works"
+            aria-label="How Website Builder OS works"
           >
             KM
           </button>

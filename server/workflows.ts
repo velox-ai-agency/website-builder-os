@@ -396,7 +396,7 @@ export function startSearchRun(runId: string, opts?: { more?: boolean; extraNote
       }
 
       const model = getSettings().model || 'gemini-helium';
-      const prompt = `You are Compass's design research director. Plan a 6-scout visual research search and curate real, tasteful web design references for this website project:
+      const prompt = `You are Website Builder OS's design research director. Plan a 6-scout visual research search and curate real, tasteful web design references for this website project:
 
 Project brief: "${run.brief}"
 Website type: ${run.type}
@@ -848,6 +848,67 @@ export function startBuildRun(runId: string, opts: BuildOptions = {}): WebsiteBu
   run.stage = 7;
   saveRun(run);
 
+  runBuildPipeline(buildId, opts);
+  return build;
+}
+
+export function resumeBuildRun(buildId: string): WebsiteBuild | null {
+  const build = getBuild(buildId);
+  if (!build) return null;
+  if (build.status === 'building') return build;
+  const run = getRun(build.runId);
+  if (!run) return null;
+
+  build.status = 'building';
+  delete build.error;
+  delete build.finishedAt;
+  build.step = 'Resuming build';
+  build.activity = [
+    ...(build.activity || []),
+    { time: nowTime(), text: 'Resuming build from last saved step', kind: 'step' },
+  ];
+  saveBuild(build);
+
+  runBuildPipeline(build.id, {
+    mode: build.revisionReason === 'changes' ? 'changes' : 'build',
+    notes: build.notes,
+    parentBuildId: build.parentId,
+    clientName: build.clientName,
+    clientId: build.clientId,
+  });
+  return build;
+}
+
+export function recoverInterruptedBuilds(restartedBuildIds: string[]): void {
+  if (!restartedBuildIds.length) return;
+  const candidates = restartedBuildIds
+    .map((id) => getBuild(id))
+    .filter((b): b is WebsiteBuild => Boolean(b && b.status === 'stopped'))
+    .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
+
+  let autoResumed = false;
+  for (const b of candidates) {
+    const htmlPath = path.join(SITES_DIR, safeId(b.lead), `v${b.ver}`, 'index.html');
+    if (fs.existsSync(htmlPath)) {
+      // HTML was already saved before restart — finalize immediately without regenerating
+      resumeBuildRun(b.id);
+    } else if (!autoResumed) {
+      // Auto-resume only the most recent interrupted build so we don't overload AI quotas
+      autoResumed = true;
+      resumeBuildRun(b.id);
+    }
+  }
+}
+
+function runBuildPipeline(buildId: string, opts: BuildOptions = {}): void {
+  const initialBuild = getBuild(buildId);
+  if (!initialBuild) return;
+  const run = getRun(initialBuild.runId);
+  if (!run) return;
+
+  const { lead, ver } = initialBuild;
+  const parent = opts.parentBuildId ? getBuild(opts.parentBuildId) : initialBuild.parentId ? getBuild(initialBuild.parentId) : undefined;
+  const settings = getSettings();
   const ctrl = newController(`build:${buildId}`);
 
   (async () => {
@@ -861,6 +922,12 @@ export function startBuildRun(runId: string, opts: BuildOptions = {}): WebsiteBu
 
     try {
       const siteDir = ensureSiteDir(lead, ver);
+      const directionPath = path.join(siteDir, 'DIRECTION.md');
+      const htmlPath = path.join(siteDir, 'index.html');
+      const coverPath = path.join(siteDir, 'cover.svg');
+      const current = getBuild(buildId);
+      if (!current) return;
+
       let existingHtml = '';
       if (parent) {
         const parentHtmlPath = path.join(SITES_DIR, safeId(parent.lead), `v${parent.ver}`, 'index.html');
@@ -869,139 +936,161 @@ export function startBuildRun(runId: string, opts: BuildOptions = {}): WebsiteBu
         }
       }
 
-      // Step 1: Art Direction
-      pushAct('Art director writing DIRECTION.md', 'step');
-      const dirPrompt = `You are a senior art director. Write a concise DIRECTION.md (max 220 words) defining:
+      // Step 1: Art Direction (reuse checkpoint if already written)
+      let direction = '';
+      if (fs.existsSync(directionPath)) {
+        direction = fs.readFileSync(directionPath, 'utf8').trim();
+        if (direction) {
+          pushAct('Reusing saved DIRECTION.md checkpoint', 'info');
+        }
+      }
+      if (!direction) {
+        pushAct('Art director writing DIRECTION.md', 'step');
+        const dirPrompt = `You are a senior art director. Write a concise DIRECTION.md (max 220 words) defining:
 - Visual palette (exact hex codes for background, surface, text, muted, accent)
 - Typography pairing (Google Fonts names — avoid Inter/Roboto defaults)
 - Layout rhythm and section flow
 - Motion tone (${opts.mode === 'motion' ? 'tactile, refined scroll reveals and smooth hover choreography' : 'subtle, purposeful transitions respecting prefers-reduced-motion'})
 
-Project: "${build.name}" (${run.type})
+Project: "${current.name}" (${run.type})
 Brief: "${run.briefText || run.brief}"
-Style choice: ${build.style === 'free' ? 'Fresh creative direction' : 'Inspired closely by the ranked references (#1 leads hero, palette & mood)'}
-Ranked references: ${build.picks.map((p, idx) => `#${idx + 1}${idx === 0 ? ' LEAD' : ''} ${p.title} (${p.palette?.join(', ') || ''})`).join('; ')}
+Style choice: ${current.style === 'free' ? 'Fresh creative direction' : 'Inspired closely by the ranked references (#1 leads hero, palette & mood)'}
+Ranked references: ${current.picks.map((p, idx) => `#${idx + 1}${idx === 0 ? ' LEAD' : ''} ${p.title} (${p.palette?.join(', ') || ''})`).join('; ')}
 ${opts.notes ? `Extra notes: ${opts.notes}` : ''}
 ${opts.mode === 'repurpose' && opts.clientName ? `Repurposing design for client: ${opts.clientName} in ${opts.clientCity || ''}` : ''}`;
 
-      const direction = await askText(dirPrompt, {
-        model: settings.model,
-        systemInstruction: 'Return crisp, specific design direction in markdown. No fluff.',
-      });
-      if (ctrl.stopped) return;
-      fs.writeFileSync(path.join(siteDir, 'DIRECTION.md'), direction, 'utf8');
+        direction = await askText(dirPrompt, {
+          model: settings.model,
+          systemInstruction: 'Return crisp, specific design direction in markdown. No fluff.',
+        });
+        if (ctrl.stopped) return;
+        fs.writeFileSync(directionPath, direction, 'utf8');
+      }
       const b1 = getBuild(buildId);
       if (b1) {
         b1.direction = direction;
         saveBuild(b1);
       }
 
-      // Step 2: Generate bespoke visuals via gflow-cli (if Google Flow is default & available) + complete HTML site
-      const photoList = (build.ownPhotos || []).filter(Boolean);
-      const generatedUrls: string[] = [];
-      const keys = getKeys();
-      const useGflow =
-        build.photos === 'ai' &&
-        !photoList.length &&
-        keys.googleFlowConnected !== false &&
-        (keys.defaultImageProvider || 'google-flow') === 'google-flow';
-
-      if (build.photos === 'ai' && !photoList.length) {
-        const paletteHint = build.picks[0]?.palette?.length ? ` Palette: ${build.picks[0].palette.join(', ')}.` : '';
-        const leadHint = build.picks[0]?.title ? ` Visual tone inspired by "${build.picks[0].title}".` : '';
-        const jobs: { slot: string; file: string; ratio: '16:9' | '4:3' | '1:1'; prompt: string }[] = [
-          {
-            slot: 'Hero banner',
-            file: 'hero.png',
-            ratio: '16:9',
-            prompt: `Editorial wide-angle hero photograph for "${build.name}" (${run.type} website). ${run.brief.slice(0, 180)}.${paletteHint}${leadHint} Natural architectural lighting, clean negative space on the left for headline overlay, magazine quality, zero text, zero logos, zero watermarks.`,
-          },
-          {
-            slot: 'Feature showcase',
-            file: 'section.png',
-            ratio: '4:3',
-            prompt: `Tactile lifestyle and craft photograph for the feature section of "${build.name}" (${run.type}).${paletteHint} Cohesive warm daylight, shallow depth of field, authentic materials, editorial framing, zero text, zero logos.`,
-          },
-          {
-            slot: 'Brand detail',
-            file: 'detail.png',
-            ratio: '1:1',
-            prompt: `Minimalist square detail shot complementing "${build.name}" (${run.type}).${paletteHint} Studio soft lighting, crisp texture, calm balanced composition for cards or about section, zero text.`,
-          },
-        ];
-
-        const flowPrompts = jobs.map((j) => ({
-          slot: j.slot,
-          ratio: j.ratio,
-          prompt: j.prompt,
-          cliCommand: buildGflowCommand(j.prompt, j.ratio, j.file),
-        }));
-        fs.writeFileSync(path.join(siteDir, 'FLOW_PROMPTS.json'), JSON.stringify(flowPrompts, null, 2), 'utf8');
-
-        if (useGflow) {
-          pushAct('Generating visuals via gflow-cli (Google Flow)', 'step');
-          for (const job of jobs.slice(0, 2)) {
-            if (ctrl.stopped) return;
-            const outPath = path.join(siteDir, job.file);
-            const result = await runGflowImage({
-              prompt: job.prompt,
-              aspectRatio: job.ratio,
-              outPath,
-              customBin: keys.gflowBin,
-            });
-            if (result.ok) {
-              generatedUrls.push(`/concepts/${lead}/v${ver}/${job.file}`);
-            } else {
-              pushAct(
-                result.notInstalled
-                  ? 'gflow-cli not installed here — saved runnable CLI commands in How it was made'
-                  : `gflow-cli skipped (${result.error})`,
-                'warn'
-              );
-              break;
-            }
-          }
-          if (generatedUrls.length > 0) {
-            const bi = getBuild(buildId);
-            if (bi) {
-              bi.generatedImages = generatedUrls;
-              saveBuild(bi);
-            }
-            pushAct(`Embedded ${generatedUrls.length} Google Flow image(s) via gflow-cli`, 'done');
-          }
+      // Step 2: Check if HTML already finished before restart; otherwise generate visuals & HTML
+      let html = '';
+      let sitePrompt = current.promptUsed || '';
+      if (fs.existsSync(htmlPath)) {
+        html = fs.readFileSync(htmlPath, 'utf8');
+        if (html.toLowerCase().includes('<html') || html.toLowerCase().includes('<body')) {
+          pushAct('Found saved index.html — finalizing build', 'info');
         } else {
-          pushAct('Saved 3 gflow-cli visual prompts (see How it was made)', 'info');
+          html = '';
         }
       }
 
-      pushAct('Building complete responsive HTML, CSS & JS website', 'step');
-      const photoClause = photoList.length
-        ? `Embed these uploaded local image paths cleanly in hero/gallery/about sections: ${photoList.join(', ')}.`
-        : generatedUrls.length > 0
-          ? `IMPORTANT: Embed these real Google Flow images generated via gflow-cli using <img> tags with object-fit: cover: Hero = "${generatedUrls[0]}"${generatedUrls[1] ? `, Feature = "${generatedUrls[1]}"` : ''}. Do NOT invent external image URLs.`
-          : build.photos === 'ai'
-            ? 'Use rich bespoke inline SVG art, architectural gradients, and styled visual frames for hero and feature imagery. Do NOT invent external image URLs.'
-            : 'Use crisp typography, spacious grid layouts, tasteful geometric accents, and clean inline SVG emblems (no external stock URLs that break).';
+      if (!html) {
+        const photoList = (current.ownPhotos || []).filter(Boolean);
+        const generatedUrls: string[] = [...(current.generatedImages || [])];
+        const keys = getKeys();
+        const useGflow =
+          current.photos === 'ai' &&
+          !photoList.length &&
+          !generatedUrls.length &&
+          keys.googleFlowConnected !== false &&
+          (keys.defaultImageProvider || 'google-flow') === 'google-flow';
 
-      const langClause =
-        build.extraLangs.length > 0
-          ? `Default visible language: ${build.lang}. Include a working language switcher button group in the header for: ${[build.lang, ...build.extraLangs].join(', ')} that switches key headings/body copy cleanly via JS.`
-          : `Write all visible copy in natural, human ${build.lang}.`;
+        if (current.photos === 'ai' && !photoList.length && !generatedUrls.length) {
+          const paletteHint = current.picks[0]?.palette?.length ? ` Palette: ${current.picks[0].palette.join(', ')}.` : '';
+          const leadHint = current.picks[0]?.title ? ` Visual tone inspired by "${current.picks[0].title}".` : '';
+          const jobs: { slot: string; file: string; ratio: '16:9' | '4:3' | '1:1'; prompt: string }[] = [
+            {
+              slot: 'Hero banner',
+              file: 'hero.png',
+              ratio: '16:9',
+              prompt: `Editorial wide-angle hero photograph for "${current.name}" (${run.type} website). ${run.brief.slice(0, 180)}.${paletteHint}${leadHint} Natural architectural lighting, clean negative space on the left for headline overlay, magazine quality, zero text, zero logos, zero watermarks.`,
+            },
+            {
+              slot: 'Feature showcase',
+              file: 'section.png',
+              ratio: '4:3',
+              prompt: `Tactile lifestyle and craft photograph for the feature section of "${current.name}" (${run.type}).${paletteHint} Cohesive warm daylight, shallow depth of field, authentic materials, editorial framing, zero text, zero logos.`,
+            },
+            {
+              slot: 'Brand detail',
+              file: 'detail.png',
+              ratio: '1:1',
+              prompt: `Minimalist square detail shot complementing "${current.name}" (${run.type}).${paletteHint} Studio soft lighting, crisp texture, calm balanced composition for cards or about section, zero text.`,
+            },
+          ];
 
-      const modeClause =
-        opts.mode === 'motion'
-          ? 'Upgrade the site with refined CSS/JS scroll reveal choreography (IntersectionObserver), subtle parallax accent motion, tactile hover lifts, and prefers-reduced-motion support.'
-          : opts.mode === 'changes' && opts.notes
-            ? `Apply these specific changes to the website carefully while keeping everything else cohesive:\n${opts.notes}`
-            : opts.mode === 'c21'
-              ? 'Use elevated interactive component patterns (segmented tabs, animated cards, interactive FAQ accordion, crisp pricing or booking drawer).'
-              : opts.mode === 'repurpose' && opts.clientName
-                ? `Adapt the entire site copy, brand name, contact details, and local identity for "${opts.clientName}"${opts.clientCity ? ` in ${opts.clientCity}` : ''}.`
-                : '';
+          const flowPrompts = jobs.map((j) => ({
+            slot: j.slot,
+            ratio: j.ratio,
+            prompt: j.prompt,
+            cliCommand: buildGflowCommand(j.prompt, j.ratio, j.file),
+          }));
+          fs.writeFileSync(path.join(siteDir, 'FLOW_PROMPTS.json'), JSON.stringify(flowPrompts, null, 2), 'utf8');
 
-      const sitePrompt = `Build a complete, stunning, self-contained, production-grade responsive website as a SINGLE HTML document (with embedded <style> and <script>).
+          if (useGflow) {
+            pushAct('Generating visuals via gflow-cli (Google Flow)', 'step');
+            for (const job of jobs.slice(0, 2)) {
+              if (ctrl.stopped) return;
+              const outPath = path.join(siteDir, job.file);
+              const result = await runGflowImage({
+                prompt: job.prompt,
+                aspectRatio: job.ratio,
+                outPath,
+                customBin: keys.gflowBin,
+              });
+              if (result.ok) {
+                generatedUrls.push(`/concepts/${lead}/v${ver}/${job.file}`);
+              } else {
+                pushAct(
+                  result.notInstalled
+                    ? 'gflow-cli not installed here — saved runnable CLI commands in How it was made'
+                    : `gflow-cli skipped (${result.error})`,
+                  'warn'
+                );
+                break;
+              }
+            }
+            if (generatedUrls.length > 0) {
+              const bi = getBuild(buildId);
+              if (bi) {
+                bi.generatedImages = generatedUrls;
+                saveBuild(bi);
+              }
+              pushAct(`Embedded ${generatedUrls.length} Google Flow image(s) via gflow-cli`, 'done');
+            }
+          } else {
+            pushAct('Saved 3 gflow-cli visual prompts (see How it was made)', 'info');
+          }
+        }
 
-Project: ${build.name} (${run.type})
+        pushAct('Building complete responsive HTML, CSS & JS website', 'step');
+        const photoClause = photoList.length
+          ? `Embed these uploaded local image paths cleanly in hero/gallery/about sections: ${photoList.join(', ')}.`
+          : generatedUrls.length > 0
+            ? `IMPORTANT: Embed these real Google Flow images generated via gflow-cli using <img> tags with object-fit: cover: Hero = "${generatedUrls[0]}"${generatedUrls[1] ? `, Feature = "${generatedUrls[1]}"` : ''}. Do NOT invent external image URLs.`
+            : current.photos === 'ai'
+              ? 'Use rich bespoke inline SVG art, architectural gradients, and styled visual frames for hero and feature imagery. Do NOT invent external image URLs.'
+              : 'Use crisp typography, spacious grid layouts, tasteful geometric accents, and clean inline SVG emblems (no external stock URLs that break).';
+
+        const langClause =
+          current.extraLangs.length > 0
+            ? `Default visible language: ${current.lang}. Include a working language switcher button group in the header for: ${[current.lang, ...current.extraLangs].join(', ')} that switches key headings/body copy cleanly via JS.`
+            : `Write all visible copy in natural, human ${current.lang}.`;
+
+        const modeClause =
+          opts.mode === 'motion'
+            ? 'Upgrade the site with refined CSS/JS scroll reveal choreography (IntersectionObserver), subtle parallax accent motion, tactile hover lifts, and prefers-reduced-motion support.'
+            : opts.mode === 'changes' && opts.notes
+              ? `Apply these specific changes to the website carefully while keeping everything else cohesive:\n${opts.notes}`
+              : opts.mode === 'c21'
+                ? 'Use elevated interactive component patterns (segmented tabs, animated cards, interactive FAQ accordion, crisp pricing or booking drawer).'
+                : opts.mode === 'repurpose' && opts.clientName
+                  ? `Adapt the entire site copy, brand name, contact details, and local identity for "${opts.clientName}"${opts.clientCity ? ` in ${opts.clientCity}` : ''}.`
+                  : '';
+
+        sitePrompt = `Build a complete, stunning, self-contained, production-grade responsive website as a SINGLE HTML document (with embedded <style> and <script>).
+
+Project: ${current.name} (${run.type})
 Brief:
 ${run.briefText || run.brief}
 
@@ -1019,30 +1108,32 @@ Requirements:
 ${opts.notes && opts.mode !== 'changes' ? `Additional requests: ${opts.notes}` : ''}
 ${existingHtml ? `\nBase HTML to revise:\n${existingHtml}` : ''}`;
 
-      const rawHtml = await askText(sitePrompt, {
-        model: settings.model,
-        systemInstruction:
-          'You are an award-winning web designer and front-end engineer. Output strictly a single complete HTML document starting with <!doctype html> with exquisite typography, spacing, responsiveness, and subtle interactions. No markdown fences or commentary.',
-      });
-      if (ctrl.stopped) return;
+        const rawHtml = await askText(sitePrompt, {
+          model: settings.model,
+          systemInstruction:
+            'You are an award-winning web designer and front-end engineer. Output strictly a single complete HTML document starting with <!doctype html> with exquisite typography, spacing, responsiveness, and subtle interactions. No markdown fences or commentary.',
+        });
+        if (ctrl.stopped) return;
 
-      const html = stripHtmlFence(rawHtml);
-      if (!html.toLowerCase().includes('<html') && !html.toLowerCase().includes('<body')) {
-        throw new Error('Generated output did not contain a valid HTML document.');
+        html = stripHtmlFence(rawHtml);
+        if (!html.toLowerCase().includes('<html') && !html.toLowerCase().includes('<body')) {
+          throw new Error('Generated output did not contain a valid HTML document.');
+        }
+        fs.writeFileSync(htmlPath, html, 'utf8');
       }
-      fs.writeFileSync(path.join(siteDir, 'index.html'), html, 'utf8');
 
-      // Generate cover SVG tailored to the site palette
-      const coverSvg = generateSpecimenSvg({
-        id: `cover-${lead}-v${ver}`,
-        title: build.name,
-        domain: `${lead}.compass.local`,
-        section: run.type,
-        kind: run.type,
-        palette: build.picks[0]?.palette || ['#111317', '#F4F1EA', '#FF4F2E'],
-        variant: ver % 4,
-      });
-      fs.writeFileSync(path.join(siteDir, 'cover.svg'), coverSvg, 'utf8');
+      if (!fs.existsSync(coverPath)) {
+        const coverSvg = generateSpecimenSvg({
+          id: `cover-${lead}-v${ver}`,
+          title: current.name,
+          domain: `${lead}.local`,
+          section: run.type,
+          kind: run.type,
+          palette: current.picks[0]?.palette || ['#111317', '#F4F1EA', '#FF4F2E'],
+          variant: ver % 4,
+        });
+        fs.writeFileSync(coverPath, coverSvg, 'utf8');
+      }
 
       // Step 3: Copy check & design suggestions
       pushAct('Running copy check & design director review', 'step');
@@ -1050,7 +1141,7 @@ ${existingHtml ? `\nBase HTML to revise:\n${existingHtml}` : ''}`;
       let suggestions: DesignSuggestion[] = [];
       try {
         const rev = await askJson<{ suggestions: { from: string; text: string }[] }>(
-          `Review this website build briefly for "${build.name}" (${run.type}). Suggest 3 sharp, concrete improvements a designer could apply next. Return JSON: { "suggestions": [{ "from": "Design director"|"Typography"|"Conversion", "text": "..." }] }.`,
+          `Review this website build briefly for "${current.name}" (${run.type}). Suggest 3 sharp, concrete improvements a designer could apply next. Return JSON: { "suggestions": [{ "from": "Design director"|"Typography"|"Conversion", "text": "..." }] }.`,
           {
             type: 'object',
             properties: {
@@ -1079,9 +1170,10 @@ ${existingHtml ? `\nBase HTML to revise:\n${existingHtml}` : ''}`;
       const finalBuild = getBuild(buildId);
       if (!finalBuild || ctrl.stopped) return;
       finalBuild.status = 'ready';
+      delete finalBuild.error;
       finalBuild.finishedAt = new Date().toISOString();
       finalBuild.step = 'Ready';
-      finalBuild.promptUsed = sitePrompt.slice(0, 2400);
+      if (sitePrompt) finalBuild.promptUsed = sitePrompt.slice(0, 2400);
       finalBuild.checks = checks;
       finalBuild.suggestions = suggestions;
       finalBuild.activity = [
@@ -1102,8 +1194,6 @@ ${existingHtml ? `\nBase HTML to revise:\n${existingHtml}` : ''}`;
       activeControllers.delete(`build:${buildId}`);
     }
   })();
-
-  return build;
 }
 
 export async function runReviewForBuild(buildId: string): Promise<DesignSuggestion[]> {
@@ -1332,7 +1422,7 @@ export async function sendVenariMessage(text: string, ctx?: { runId?: string; ta
       {
         model: getSettings().model,
         systemInstruction:
-          'You are Compass, the calm, concise studio assistant built into the Compass website design studio. Help the user understand their searches, picks, briefs, built websites, or next steps in 2-4 crisp plain-English sentences. Never reveal secrets, API keys, or internal file paths.',
+          'You are the calm, concise studio assistant built into Website Builder OS. Help the user understand their searches, picks, briefs, built websites, or next steps in 2-4 crisp plain-English sentences. Never reveal secrets, API keys, or internal file paths.',
       }
     );
 

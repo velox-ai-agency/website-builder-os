@@ -64,7 +64,7 @@ export const VenariChat: React.FC<VenariChatProps> = ({ open, onClose, activeRun
         <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
           <BrandMark size={26} />
           <div>
-            <div style={{ fontSize: 14, fontWeight: 600 }}>Compass</div>
+            <div style={{ fontSize: 14, fontWeight: 600 }}>Website Builder OS</div>
             <div style={{ fontSize: 11, color: 'var(--muted)' }}>Studio assistant</div>
           </div>
         </div>
@@ -124,7 +124,7 @@ export const VenariChat: React.FC<VenariChatProps> = ({ open, onClose, activeRun
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Ask Compass..."
+          placeholder="Ask anything..."
           style={{ flex: 1, padding: '9px 12px', borderRadius: 999, border: '1px solid var(--line)', background: 'var(--raised)', color: 'var(--text)', fontSize: 13 }}
         />
         <button type="submit" className="btn-primary" disabled={sending || !text.trim()} style={{ borderRadius: 999, padding: '9px 13px' }}>

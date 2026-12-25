@@ -27,7 +27,7 @@ export function slugifyCfProject(raw: string): string {
     .replace(/[^a-z0-9-]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 48);
-  return s || 'compass-site';
+  return s || 'wb-os-site';
 }
 
 export async function verifyCloudflareToken(accountId: string, token: string): Promise<void> {

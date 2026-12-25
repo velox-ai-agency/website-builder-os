@@ -189,7 +189,7 @@ export const StepIdea: React.FC<StepIdeaProps> = ({
             {tr('What are you building?', uiLang)}
           </h1>
           <p style={{ color: 'var(--muted)', fontSize: 14.5, margin: '0 0 20px', maxWidth: 560 }}>
-            Describe the business, audience, and feeling in plain words. Compass sends 6 scouts to find real visual direction before building.
+            Describe the business, audience, and feeling in plain words. Website Builder OS sends 6 scouts to find real visual direction before building.
           </p>
 
           <div
@@ -434,7 +434,7 @@ export const StepIdea: React.FC<StepIdeaProps> = ({
             Before the build
           </h1>
           <p style={{ color: 'var(--muted)', fontSize: 14, margin: '0 0 20px' }}>
-            Choose whether Compass asks a few quick questions after you pick your favourite references, or goes straight to building.
+            Choose whether Website Builder OS asks a few quick questions after you pick your favourite references, or goes straight to building.
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
             <button

@@ -344,7 +344,7 @@ export function deleteTrashForever(kind: 'run' | 'website', id: string): boolean
   }
 }
 
-export function initStore(): void {
+export function initStore(): { restartedBuildIds: string[] } {
   ensureDirs();
   // Clean trash older than 30 days
   const now = Date.now();
@@ -361,12 +361,12 @@ export function initStore(): void {
       }
     }
   }
-  // Mark interrupted working runs/builds as stopped on restart
+  // Mark interrupted working runs as stopped on restart
   for (const r of listRuns()) {
     let changed = false;
     if (r.status === 'searching') {
       r.status = 'stopped';
-      r.error = 'Stopped when the server restarted.';
+      r.error = 'Paused when the server restarted.';
       r.scouts = r.scouts.map((s) => (s.status === 'running' || s.status === 'waiting' ? { ...s, status: 'stopped' } : s));
       changed = true;
     }
@@ -380,10 +380,12 @@ export function initStore(): void {
     }
     if (changed) saveRun(r);
   }
+  const restartedBuildIds: string[] = [];
   for (const b of listBuilds()) {
     if (b.status === 'building') {
+      restartedBuildIds.push(b.id);
       b.status = 'stopped';
-      b.error = 'Stopped when the server restarted.';
+      b.error = 'Paused when the server restarted. Click Resume to continue.';
       b.finishedAt = new Date().toISOString();
       saveBuild(b);
     }
@@ -398,4 +400,5 @@ export function initStore(): void {
   if (!fs.existsSync(SETTINGS_FILE)) {
     saveSettings({});
   }
+  return { restartedBuildIds };
 }

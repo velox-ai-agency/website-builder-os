@@ -171,6 +171,7 @@ export const api = {
   // Websites
   listWebsites: () => req<{ websites: WebsiteBuild[]; savedDesigns: { id: string; buildId: string; savedAt: string }[] }>('/api/websites'),
   stopWebsite: (id: string) => req<{ build: WebsiteBuild }>(`/api/websites/${encodeURIComponent(id)}/stop`, { method: 'POST' }),
+  resumeWebsite: (id: string) => req<{ build: WebsiteBuild }>(`/api/websites/${encodeURIComponent(id)}/resume`, { method: 'POST' }),
   reviewWebsite: (id: string) => req<{ suggestions: WebsiteBuild['suggestions']; build: WebsiteBuild }>(`/api/websites/${encodeURIComponent(id)}/review`, { method: 'POST' }),
   publishWebsite: (id: string, provider?: 'cloudflare' | 'netlify') =>
     req<{ ok: boolean; mode: 'local' | 'netlify' | 'cloudflare'; previewUrl?: string; netlifyUrl?: string; cloudflareUrl?: string; message?: string; build?: WebsiteBuild }>(

@@ -1,8 +1,8 @@
-# Compass
+# Website Builder OS
 
-> **Design search studio, client finder, and AI website builder.**
+> **Design search studio, client finder, AI website builder, and one-click publisher.**
 
-Compass turns a rough idea into a researched, custom-designed, multi-version static website — and helps you find local businesses, pitch them with tailored outreach, and publish live previews directly to **Cloudflare Pages** or **Netlify**.
+**Website Builder OS** turns a rough idea into a researched, custom-designed, multi-version static website — and helps you find local businesses, pitch them with tailored outreach, and publish live previews directly to **Cloudflare Pages** or **Netlify**.
 
 Built with **React 19**, **Vite 8**, **Tailwind CSS v4**, **Express**, and **TypeScript**, with pluggable AI routing across **Gemini**, any **OpenAI-compatible LLM**, and **Hermes-Agent**.
 
@@ -37,6 +37,7 @@ Built with **React 19**, **Vite 8**, **Tailwind CSS v4**, **Express**, and **Typ
 - **Orbit selection stage**: Visual orbit canvas for browsing references, uploading custom finds, and **drag-to-rank priority** (`#1 LEAD`, `#2`, …) in the selection tray.
 - **Adaptive discovery & briefs**: Generates clarifying question rounds and a structured creative brief informed by your ranked references.
 - **Multi-version static site generation**: Produces self-contained HTML/CSS/JS websites served from `/concepts/<lead>/v<n>/` with live preview links and downloadable ZIP archives.
+- **Checkpoint & restart recovery**: Saves `DIRECTION.md` and `index.html` as each step finishes, automatically resumes the most recent interrupted build after a server restart, and provides a one-click **Resume** button on stopped or failed builds.
 
 ### Live Previews, Comparison & Brand Kit
 - **True-to-life thumbnails**: `LiveSiteFrame` scales the real `1280px` desktop render via `ResizeObserver` instead of static placeholder mockups.
@@ -52,7 +53,7 @@ Built with **React 19**, **Vite 8**, **Tailwind CSS v4**, **Express**, and **Typ
 
 ### Publishing & Workspace Utilities
 - **Cloudflare Pages Direct Upload** (`*.pages.dev`) and **Netlify** publishing with one-click default switching, republishing, and unlinking from any site card.
-- **Compass Chat**: Built-in contextual assistant aware of your current run and active tab.
+- **Studio Chat**: Built-in contextual assistant aware of your current run and active tab.
 - **Activity, Trash & Multi-language UI**: Soft-delete/restore for runs and websites, bulk actions, appearance/palette/layout settings, and i18n dictionary loading (`en`, `fr`, `es`, `de`, `pt`, `it`).
 
 ---
@@ -190,7 +191,7 @@ npm start
 | Variable | Required | Description |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Optional* | Server-side key for the built-in Gemini AI engine. Required only if Gemini is your active AI provider. |
-| `APP_URL` | Optional | Public URL where Compass is hosted (used for self-referential preview links). |
+| `APP_URL` | Optional | Public URL where Website Builder OS is hosted (used for self-referential preview links). |
 | `DISABLE_HMR` | Optional | When set to `true`, disables Vite HMR and file watching (used in hosted studio containers). |
 
 > All third-party integration credentials (SerpAPI, Custom LLM, Hermes-Agent, Cloudflare Pages, Netlify, Higgsfield, etc.) are configured inside the **Connections** tab and saved strictly server-side in `data/keys.json` — they are never sent back to the browser.
@@ -203,7 +204,7 @@ Open the **Connections** tab in the app to configure, test, and switch default p
 
 ### AI Engines
 
-Compass routes all text and JSON AI tasks (scouting helpers, clarifying questions, briefs, builds, reviews, outreach emails, and chat) through whichever engine is marked **DEFAULT**:
+Website Builder OS routes all text and JSON AI tasks (scouting helpers, clarifying questions, briefs, builds, reviews, outreach emails, and chat) through whichever engine is marked **DEFAULT**:
 
 | Provider | How to Configure |
 | --- | --- |
@@ -215,7 +216,7 @@ Compass routes all text and JSON AI tasks (scouting helpers, clarifying question
 
 | Provider | How to Configure |
 | --- | --- |
-| **Google Flow (`gflow-cli`)** *(Default)* | Integrates with [ffroliva/gflow-cli](https://github.com/ffroliva/gflow-cli) via safe `execFile` calls (no shell interpolation). Click **Check CLI** or set a custom binary path under **Path**. When `gflow` is not installed in the host environment (e.g. a minimal container), Compass saves `FLOW_PROMPTS.json` and runnable `gflow image t2i` CLI commands inside each build's Story View. |
+| **Google Flow (`gflow-cli`)** *(Default)* | Integrates with [ffroliva/gflow-cli](https://github.com/ffroliva/gflow-cli) via safe `execFile` calls (no shell interpolation). Click **Check CLI** or set a custom binary path under **Path**. When `gflow` is not installed in the host environment (e.g. a minimal container), Website Builder OS saves `FLOW_PROMPTS.json` and runnable `gflow image t2i` CLI commands inside each build's Story View. |
 | **Higgsfield** | Optional API key connection. Can be switched to default once connected. |
 
 ### Search & Discovery
@@ -292,6 +293,7 @@ All routes are served under the same Express host (default `http://127.0.0.1:300
 | `GET` | `/api/websites/download` | Download a generated website as a `.zip` |
 | `POST` | `/api/websites/:id/review` | Run AI design review & suggestions |
 | `POST` | `/api/websites/:id/stop` | Stop an in-progress build |
+| `POST` | `/api/websites/:id/resume` | Resume a stopped or failed build from its last saved checkpoint (`DIRECTION.md` / `index.html`) |
 | `POST` | `/api/websites/:id/publish` | Publish to default or specified provider (`cloudflare` / `netlify`) |
 | `POST` | `/api/websites/:id/unlink` | Clear live Cloudflare/Netlify URLs from a build |
 | `POST` | `/api/websites/email` | Draft a client outreach email (optionally saving to a client) |

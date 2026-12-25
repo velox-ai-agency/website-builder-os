@@ -1,0 +1,84 @@
+{
+  "id": "build-my2vgqnq-922d90",
+  "runId": "run-my2e4exi-9cdee9",
+  "lead": "a-website-for-fresh-produce-expo",
+  "ver": 1,
+  "label": "Original",
+  "name": "a Website for Fresh Produce Exporter in",
+  "status": "stopped",
+  "startedAt": "2026-12-25T10:53:11.030Z",
+  "step": "Art director writing DIRECTION.md",
+  "activity": [
+    {
+      "time": "10:53:11",
+      "text": "Starting fresh website build",
+      "kind": "step"
+    },
+    {
+      "time": "10:53:11",
+      "text": "Art director writing DIRECTION.md",
+      "kind": "step"
+    }
+  ],
+  "style": "match",
+  "photos": "ai",
+  "c21": false,
+  "lang": "English",
+  "extraLangs": [],
+  "notes": "",
+  "ownUrls": [],
+  "ownShots": [],
+  "ownPhotos": [],
+  "picks": [
+    {
+      "id": "find-my2eh9jv-990b9b",
+      "title": "Egyptian Fresh Fruit Exporter | Mango, Pomegranate, Strawberry & Dates |",
+      "domain": "egyptafresh.com",
+      "url": "https://www.egyptafresh.com/fruits",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRM2wcBgrkuMjjt6_-HIVNlHECKDDL1S4gN2zcUjTSTw&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRM2wcBgrkuMjjt6_-HIVNlHECKDDL1S4gN2zcUjTSTw&s=10",
+      "source": "pinterest",
+      "scout": "Hero & Layout",
+      "section": "feel",
+      "take": "Hero & Layout reference sourced from egyptafresh.com via SerpAPI.",
+      "special": "Real design result from Egyptafresh | Egyptian Fresh Produce Exporter",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 96
+    },
+    {
+      "id": "find-my2eh9jv-a51bf4",
+      "title": "Fruity | Natural & Sustainable Fresh, Frozen, and Processed Agricultural",
+      "domain": "fruity-co.com",
+      "url": "https://fruity-co.com/",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS654qDSy-u7O15jZvwgxm5PDLlrlMZTw7_3Q6GBkdzdQ&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS654qDSy-u7O15jZvwgxm5PDLlrlMZTw7_3Q6GBkdzdQ&s=10",
+      "source": "pinterest",
+      "scout": "Editorial Type",
+      "section": "proof",
+      "take": "Editorial Type reference sourced from fruity-co.com via SerpAPI.",
+      "special": "Real design result from fruity-co.com",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 94
+    }
+  ],
+  "previewUrl": "/concepts/a-website-for-fresh-produce-expo/v1/",
+  "coverUrl": "/cover/a-website-for-fresh-produce-expo/v1.svg",
+  "revisionNum": 0,
+  "model": "gemini-helium",
+  "provider": "Gemini",
+  "kind": "business",
+  "sources": [
+    "pinterest",
+    "research"
+  ],
+  "error": "Paused when the server restarted. Click Resume to continue.",
+  "finishedAt": "2026-12-25T10:54:13.406Z"
+}

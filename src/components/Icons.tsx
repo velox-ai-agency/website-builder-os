@@ -3,17 +3,15 @@ import type { WebsiteKind } from '../types';
 
 export const BrandMark: React.FC<{ size?: number }> = ({ size = 28 }) => (
   <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
-    <circle cx="16" cy="16" r="15" fill="#14161A" stroke="rgba(255,255,255,0.16)" strokeWidth="1.2" />
-    <circle cx="16" cy="16" r="11.5" stroke="#F1F1EE" strokeOpacity="0.22" strokeWidth="1" />
-    <line x1="16" y1="3.4" x2="16" y2="5.8" stroke="#F1F1EE" strokeOpacity="0.45" strokeWidth="1.2" strokeLinecap="round" />
-    <line x1="16" y1="26.2" x2="16" y2="28.6" stroke="#F1F1EE" strokeOpacity="0.45" strokeWidth="1.2" strokeLinecap="round" />
-    <line x1="3.4" y1="16" x2="5.8" y2="16" stroke="#F1F1EE" strokeOpacity="0.45" strokeWidth="1.2" strokeLinecap="round" />
-    <line x1="26.2" y1="16" x2="28.6" y2="16" stroke="#F1F1EE" strokeOpacity="0.45" strokeWidth="1.2" strokeLinecap="round" />
-    <g transform="rotate(36 16 16)">
-      <polygon points="16,5.8 19.2,16 16,17.2 12.8,16" fill="#FF4F2E" />
-      <polygon points="16,26.2 19.2,16 16,17.2 12.8,16" fill="#F1F1EE" fillOpacity="0.88" />
-    </g>
-    <circle cx="16" cy="16" r="2.2" fill="#14161A" stroke="#F1F1EE" strokeWidth="1.1" />
+    <rect x="1" y="1" width="30" height="30" rx="8.5" fill="#111317" stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" />
+    <rect x="5.5" y="6" width="21" height="20" rx="4" fill="#1A1D24" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
+    <line x1="5.5" y1="11.2" x2="26.5" y2="11.2" stroke="rgba(255,255,255,0.14)" strokeWidth="0.9" />
+    <circle cx="8.6" cy="8.6" r="1.05" fill="#FF4F2E" />
+    <circle cx="11.9" cy="8.6" r="1.05" fill="#F1F1EE" fillOpacity="0.4" />
+    <circle cx="15.2" cy="8.6" r="1.05" fill="#F1F1EE" fillOpacity="0.24" />
+    <rect x="7.8" y="13.5" width="8.8" height="10.2" rx="2.1" fill="#FF4F2E" />
+    <rect x="18.3" y="13.5" width="5.9" height="4.4" rx="1.5" fill="#F1F1EE" fillOpacity="0.92" />
+    <rect x="18.3" y="19.3" width="5.9" height="4.4" rx="1.5" fill="#F1F1EE" fillOpacity="0.32" />
   </svg>
 );
 

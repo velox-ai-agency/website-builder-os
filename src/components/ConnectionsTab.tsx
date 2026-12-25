@@ -533,7 +533,7 @@ export const ConnectionsTab: React.FC<ConnectionsTabProps> = ({
                           type="text"
                           value={cfForm.project}
                           onChange={(e) => setCfForm((p) => ({ ...p, project: e.target.value }))}
-                          placeholder="compass"
+                          placeholder="my-site"
                           style={inputStyle}
                         />
                       </div>

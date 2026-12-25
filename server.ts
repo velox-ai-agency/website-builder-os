@@ -51,6 +51,8 @@ import {
   startQuestionsRun,
   startBriefRun,
   startBuildRun,
+  resumeBuildRun,
+  recoverInterruptedBuilds,
   runReviewForBuild,
   writeOutreachEmail,
   startClientMission,
@@ -60,7 +62,7 @@ import {
 } from './server/workflows.ts';
 import type { ConnectionItem, Run, SourceKey, WebsiteKind, StoryData } from './src/types.ts';
 
-initStore();
+const { restartedBuildIds } = initStore();
 
 const app = express();
 app.disable('x-powered-by');
@@ -77,7 +79,7 @@ function buildConnections(): ConnectionItem[] {
       name: 'Web & Design Research',
       status: geminiOk ? 'ready' : 'error',
       summary: geminiOk ? 'Curates layout structures, typography, and real site references.' : 'Server AI engine unavailable.',
-      detail: 'Built into Compass with 6 parallel research scouts.',
+      detail: 'Built into Website Builder OS with 6 parallel research scouts.',
       canConfigure: false,
     },
     {
@@ -98,7 +100,7 @@ function buildConnections(): ConnectionItem[] {
             ? `Active default model: ${getSettings().model || 'gemini-helium'}`
             : 'Managed on server environment.'
           : 'Built-in Gemini engine (switch back anytime).',
-      detail: 'Powers scouting, questions, briefs, builds, reviews, and Compass chat.',
+      detail: 'Powers scouting, questions, briefs, builds, reviews, and studio chat.',
       canConfigure: false,
       meta: {
         kind: 'ai_provider',
@@ -181,7 +183,7 @@ function buildConnections(): ConnectionItem[] {
       status: keys.netlify ? 'connected' : 'not_connected',
       summary: keys.netlify
         ? `${keys.defaultPublishProvider === 'netlify' || !(keys.cloudflareAccountId && keys.cloudflareToken) ? 'Default publisher. ' : ''}Publish built websites to live Netlify URLs.`
-        : 'Optional. Built websites already have local preview links inside Compass.',
+        : 'Optional. Built websites already have local preview links inside Website Builder OS.',
       detail: 'Add a Netlify personal access token to publish publicly.',
       canConfigure: true,
       meta: {
@@ -928,6 +930,15 @@ app.post('/api/websites/:id/stop', (req, res) => {
   res.json({ build });
 });
 
+app.post('/api/websites/:id/resume', (req, res) => {
+  const build = resumeBuildRun(req.params.id);
+  if (!build) {
+    res.status(404).json({ error: 'Website build not found or parent run missing' });
+    return;
+  }
+  res.json({ build });
+});
+
 app.post('/api/websites/:id/review', async (req, res) => {
   try {
     const suggestions = await runReviewForBuild(req.params.id);
@@ -1362,11 +1373,14 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Compass listening on http://localhost:${PORT}`);
+    console.log(`Website Builder OS listening on http://localhost:${PORT}`);
+    if (restartedBuildIds.length > 0) {
+      setTimeout(() => recoverInterruptedBuilds(restartedBuildIds), 1500);
+    }
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start Compass server:', err);
+  console.error('Failed to start Website Builder OS server:', err);
   process.exit(1);
 });

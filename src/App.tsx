@@ -270,6 +270,15 @@ export default function App() {
       updateBuildLocal(r.build);
       notify('Build stopped');
     },
+    onResume: async (b: WebsiteBuild) => {
+      try {
+        const r = await api.resumeWebsite(b.id);
+        updateBuildLocal(r.build);
+        notify('Resuming build from last saved step');
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Could not resume build', true);
+      }
+    },
     onRebuild: (b: WebsiteBuild) => setRebuildTarget(b),
     onPublish: async (b: WebsiteBuild) => {
       try {
@@ -707,13 +716,13 @@ export default function App() {
         )}
       </main>
 
-      {/* Floating Compass chat button */}
+      {/* Floating assistant chat button */}
       <button
         type="button"
         className="lv-chat-fab"
         onClick={() => setChatOpen((v) => !v)}
-        aria-label="Ask Compass"
-        title="Ask Compass"
+        aria-label="Ask Website Builder OS"
+        title="Ask Website Builder OS"
         style={{ padding: 0, background: 'transparent', border: 'none', boxShadow: '0 10px 28px rgba(0,0,0,0.34)' }}
       >
         <BrandMark size={48} />

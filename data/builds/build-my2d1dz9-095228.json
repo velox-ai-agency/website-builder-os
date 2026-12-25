@@ -1,0 +1,89 @@
+{
+  "id": "build-my2d1dz9-095228",
+  "runId": "run-my2cepmh-f9a01a",
+  "lead": "a-dental-clinic-booking-site-tha",
+  "ver": 7,
+  "label": "Revision 6",
+  "name": "A dental clinic booking site that feels",
+  "status": "stopped",
+  "startedAt": "2026-12-25T02:17:21.669Z",
+  "step": "Art director writing DIRECTION.md",
+  "activity": [
+    {
+      "time": "02:17:21",
+      "text": "Starting Revision 6 from Revision 5",
+      "kind": "step"
+    },
+    {
+      "time": "02:17:21",
+      "text": "Art director writing DIRECTION.md",
+      "kind": "step"
+    }
+  ],
+  "style": "match",
+  "photos": "none",
+  "c21": false,
+  "lang": "English",
+  "extraLangs": [],
+  "notes": "",
+  "ownUrls": [],
+  "ownShots": [],
+  "ownPhotos": [],
+  "picks": [
+    {
+      "id": "find-my2cf4l1-310d6a",
+      "title": "Linear Craft System",
+      "domain": "linear.app",
+      "url": "https://linear.app",
+      "img": "/img/find-my2cf4l1-310d6a.svg",
+      "thumb": "/img/find-my2cf4l1-310d6a.svg",
+      "source": "pinterest",
+      "scout": "Dark Sanctuary Heroes",
+      "section": "hero",
+      "take": "Razor-thin hairline dividers and generous dark breathing room anchor the headline without visual clutter or aggressive popups.",
+      "special": "Disciplined dark-mode legibility",
+      "why": "Disciplined dark-mode legibility",
+      "palette": [
+        "0E0E10",
+        "1C1C21",
+        "E6DFD5"
+      ],
+      "score": 91
+    },
+    {
+      "id": "find-my2cf4l0-8d8164",
+      "title": "Aire Ancient Baths",
+      "domain": "beaire.com",
+      "url": "https://beaire.com",
+      "img": "/img/find-my2cf4l0-8d8164.svg",
+      "thumb": "/img/find-my2cf4l0-8d8164.svg",
+      "source": "pinterest",
+      "scout": "Dark Sanctuary Heroes",
+      "section": "hero",
+      "take": "Full-bleed low-key photography behind centered serif headlines and a single unhurried booking trigger creates instant calm.",
+      "special": "Candlelit stillness on obsidian",
+      "why": "Candlelit stillness on obsidian",
+      "palette": [
+        "12100E",
+        "2C2520",
+        "C8A986"
+      ],
+      "score": 88
+    }
+  ],
+  "previewUrl": "/concepts/a-dental-clinic-booking-site-tha/v7/",
+  "coverUrl": "/cover/a-dental-clinic-booking-site-tha/v7.svg",
+  "parentId": "build-my2cxoy2-20ed69",
+  "revisionOf": "build-my2chxnu-866200",
+  "revisionNum": 6,
+  "revisionReason": "changes",
+  "model": "gemini-helium",
+  "provider": "Gemini",
+  "kind": "business",
+  "sources": [
+    "pinterest",
+    "research"
+  ],
+  "error": "Paused when the server restarted. Click Resume to continue.",
+  "finishedAt": "2026-12-25T02:17:57.704Z"
+}

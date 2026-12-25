@@ -88,7 +88,7 @@ export const StepQuestions: React.FC<StepQuestionsProps> = ({
           <Sparkles size={26} color="var(--accent)" style={{ margin: '0 auto 12px' }} />
           <h3 style={{ fontSize: 18, fontWeight: 600, margin: '0 0 8px' }}>Ready for a quick round of questions?</h3>
           <p style={{ fontSize: 13.5, color: 'var(--muted)', maxWidth: 440, margin: '0 auto 20px' }}>
-            Compass reads the designs you loved and prepares 5 crisp choices to sharpen the brief.
+            Website Builder OS reads the designs you loved and prepares 5 crisp choices to sharpen the brief.
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
             <button type="button" className="btn-primary" onClick={() => onStartQuestions(1)}>

@@ -16,6 +16,7 @@ import {
   Globe,
   Check,
   Image as ImageIcon,
+  RotateCw,
 } from 'lucide-react';
 import { relTime } from '../lib/api';
 import { LiveSiteFrame } from './LiveSiteFrame';
@@ -30,6 +31,7 @@ interface SiteCardProps {
   onToggleSelect?: (id: string) => void;
   onWatch: (b: WebsiteBuild) => void;
   onStop: (b: WebsiteBuild) => void;
+  onResume?: (b: WebsiteBuild) => void;
   onRebuild: (b: WebsiteBuild) => void;
   onPublish: (b: WebsiteBuild) => void;
   onUnlink: (b: WebsiteBuild) => void;
@@ -51,6 +53,7 @@ export const SiteCard: React.FC<SiteCardProps> = ({
   onToggleSelect,
   onWatch,
   onStop,
+  onResume,
   onRebuild,
   onPublish,
   onUnlink,
@@ -116,7 +119,7 @@ export const SiteCard: React.FC<SiteCardProps> = ({
             <span style={{ fontSize: 12.5, color: 'var(--text)', fontWeight: 500 }}>{build.step || 'Building website...'}</span>
           </div>
         ) : (
-          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: 13 }}>
+          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: 13, padding: 18, textAlign: 'center', lineHeight: 1.45 }}>
             {build.error || `Build ${build.status}`}
           </div>
         )}
@@ -266,9 +269,16 @@ export const SiteCard: React.FC<SiteCardProps> = ({
               </button>
             </>
           ) : (
-            <button type="button" className="btn-secondary" style={{ fontSize: 12, padding: '6px 11px' }} onClick={() => onRebuild(build)}>
-              <Hammer size={13} /> Rebuild
-            </button>
+            <>
+              {onResume && (
+                <button type="button" className="btn-primary" style={{ fontSize: 12, padding: '6px 11px' }} onClick={() => onResume(build)}>
+                  <RotateCw size={13} /> Resume
+                </button>
+              )}
+              <button type="button" className="btn-secondary" style={{ fontSize: 12, padding: '6px 11px' }} onClick={() => onRebuild(build)}>
+                <Hammer size={13} /> Rebuild
+              </button>
+            </>
           )}
 
           {/* More dropdown */}
