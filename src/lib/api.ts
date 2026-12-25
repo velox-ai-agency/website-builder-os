@@ -95,6 +95,35 @@ export const api = {
     ),
   setDefaultImageProvider: (provider: 'google-flow' | 'higgsfield') =>
     req<{ ok: boolean; connections: ConnectionItem[] }>('/api/image-provider/default', { method: 'POST', body: JSON.stringify({ provider }) }),
+  setDefaultAiProvider: (provider: 'gemini' | 'llm' | 'hermes') =>
+    req<{ ok: boolean; settings: SettingsState; connections: ConnectionItem[] }>('/api/ai-provider/default', {
+      method: 'POST',
+      body: JSON.stringify({ provider }),
+    }),
+  saveLlmConfig: (payload: { baseUrl?: string; model?: string; apiKey?: string; clear?: boolean; clearKey?: boolean; test?: boolean; setDefault?: boolean }) =>
+    req<{ ok: boolean; test?: { ok: boolean; message: string }; connections: ConnectionItem[] }>('/api/llm/config', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  testLlm: () =>
+    req<{ ok: boolean; test: { ok: boolean; message: string }; connections: ConnectionItem[] }>('/api/llm/test', { method: 'POST' }),
+  saveHermesConfig: (payload: { baseUrl?: string; model?: string; apiKey?: string; clear?: boolean; clearKey?: boolean; test?: boolean; setDefault?: boolean }) =>
+    req<{ ok: boolean; test?: { ok: boolean; message: string }; connections: ConnectionItem[] }>('/api/hermes/config', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  testHermes: () =>
+    req<{ ok: boolean; test: { ok: boolean; message: string }; connections: ConnectionItem[] }>('/api/hermes/test', { method: 'POST' }),
+  saveCloudflareConfig: (payload: { accountId?: string; token?: string; project?: string; clear?: boolean; setDefault?: boolean }) =>
+    req<{ ok: boolean; connections: ConnectionItem[] }>('/api/cloudflare/config', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  setDefaultPublishProvider: (provider: 'cloudflare' | 'netlify') =>
+    req<{ ok: boolean; connections: ConnectionItem[] }>('/api/publish-provider/default', {
+      method: 'POST',
+      body: JSON.stringify({ provider }),
+    }),
   saveC21Key: (key: string) =>
     req<{ ok: boolean; connections: ConnectionItem[] }>('/api/components/key', { method: 'POST', body: JSON.stringify({ key }) }),
   toggleMobbin: (connected: boolean) =>
@@ -143,10 +172,10 @@ export const api = {
   listWebsites: () => req<{ websites: WebsiteBuild[]; savedDesigns: { id: string; buildId: string; savedAt: string }[] }>('/api/websites'),
   stopWebsite: (id: string) => req<{ build: WebsiteBuild }>(`/api/websites/${encodeURIComponent(id)}/stop`, { method: 'POST' }),
   reviewWebsite: (id: string) => req<{ suggestions: WebsiteBuild['suggestions']; build: WebsiteBuild }>(`/api/websites/${encodeURIComponent(id)}/review`, { method: 'POST' }),
-  publishWebsite: (id: string) =>
-    req<{ ok: boolean; mode: 'local' | 'netlify'; previewUrl?: string; netlifyUrl?: string; message?: string; build?: WebsiteBuild }>(
+  publishWebsite: (id: string, provider?: 'cloudflare' | 'netlify') =>
+    req<{ ok: boolean; mode: 'local' | 'netlify' | 'cloudflare'; previewUrl?: string; netlifyUrl?: string; cloudflareUrl?: string; message?: string; build?: WebsiteBuild }>(
       `/api/websites/${encodeURIComponent(id)}/publish`,
-      { method: 'POST' }
+      { method: 'POST', body: JSON.stringify({ provider }) }
     ),
   unlinkWebsite: (id: string) => req<{ ok: boolean; build: WebsiteBuild }>(`/api/websites/${encodeURIComponent(id)}/unlink`, { method: 'POST' }),
   toggleSaveDesign: (buildId: string) =>

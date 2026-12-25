@@ -64,7 +64,7 @@ export const SiteCard: React.FC<SiteCardProps> = ({
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const liveLink = build.netlifyUrl || build.previewUrl;
+  const liveLink = build.cloudflareUrl || build.netlifyUrl || build.previewUrl;
   const fullShareUrl = liveLink.startsWith('http') ? liveLink : `${window.location.origin}${liveLink}`;
 
   const copyLink = async () => {
@@ -175,7 +175,7 @@ export const SiteCard: React.FC<SiteCardProps> = ({
             </h3>
             <div style={{ fontSize: 11.5, color: 'var(--muted)', fontFamily: 'Geist Mono, monospace', marginTop: 2 }}>
               {build.label} · {relTime(build.startedAt)}
-              {build.netlifyUrl ? ' · Live on Netlify' : ''}
+              {build.cloudflareUrl ? ' · Live on Cloudflare' : build.netlifyUrl ? ' · Live on Netlify' : ''}
             </div>
           </div>
 
@@ -304,11 +304,11 @@ export const SiteCard: React.FC<SiteCardProps> = ({
                 >
                   {[
                     { icon: <Copy size={13} />, label: 'Copy preview link', action: copyLink },
-                    { icon: <Globe size={13} />, label: build.netlifyUrl ? 'Republish to Netlify' : 'Publish link', action: () => onPublish(build) },
+                    { icon: <Globe size={13} />, label: build.cloudflareUrl || build.netlifyUrl ? 'Republish' : 'Publish link', action: () => onPublish(build) },
                     { icon: <Mail size={13} />, label: 'Send to client', action: () => onEmail(build) },
                     { icon: <BookOpen size={13} />, label: 'How it was made', action: () => onStory(build) },
                     { icon: <ImageIcon size={13} />, label: 'Add my photos', action: () => onOwnPhotos(build) },
-                    ...(build.netlifyUrl
+                    ...(build.cloudflareUrl || build.netlifyUrl
                       ? [{ icon: <Unlink size={13} />, label: 'Unlink preview', action: () => onUnlink(build) }]
                       : []),
                   ].map((item) => (

@@ -275,7 +275,10 @@ export default function App() {
       try {
         const res = await api.publishWebsite(b.id);
         if (res.build) updateBuildLocal(res.build);
-        if (res.mode === 'netlify' && res.netlifyUrl) {
+        if (res.mode === 'cloudflare' && res.cloudflareUrl) {
+          await navigator.clipboard.writeText(res.cloudflareUrl).catch(() => {});
+          notify('Published to Cloudflare Pages & link copied!');
+        } else if (res.mode === 'netlify' && res.netlifyUrl) {
           await navigator.clipboard.writeText(res.netlifyUrl).catch(() => {});
           notify('Published to Netlify & link copied!');
         } else {
@@ -290,7 +293,7 @@ export default function App() {
     onUnlink: async (b: WebsiteBuild) => {
       const res = await api.unlinkWebsite(b.id);
       updateBuildLocal(res.build);
-      notify('Netlify preview unlinked');
+      notify('Published preview unlinked');
     },
     onEmail: (b: WebsiteBuild) => setEmailTarget(b),
     onSuggestions: (b: WebsiteBuild) => setSuggestionsTarget(b),
@@ -697,6 +700,7 @@ export default function App() {
           <ConnectionsTab
             connections={connections}
             onUpdate={setConnections}
+            onSettingsUpdate={setSettings}
             onOpenSettings={() => setSettingsOpen(true)}
             onNotify={notify}
           />

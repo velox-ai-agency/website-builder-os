@@ -103,6 +103,17 @@ export interface StoredKeys {
   googleFlowUrl?: string;
   gflowBin?: string;
   defaultImageProvider?: 'google-flow' | 'higgsfield';
+  activeAiProvider?: 'gemini' | 'llm' | 'hermes';
+  llmBaseUrl?: string;
+  llmModel?: string;
+  llmApiKey?: string;
+  hermesBaseUrl?: string;
+  hermesModel?: string;
+  hermesApiKey?: string;
+  cloudflareAccountId?: string;
+  cloudflareToken?: string;
+  cloudflareProject?: string;
+  defaultPublishProvider?: 'cloudflare' | 'netlify';
 }
 
 export function getKeys(): StoredKeys {

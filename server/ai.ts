@@ -1,6 +1,9 @@
 import { GoogleGenAI } from '@google/genai';
+import { getKeys } from './store.ts';
 
 const DEFAULT_MODEL = 'gemini-helium';
+
+export type AiProviderId = 'gemini' | 'llm' | 'hermes';
 
 function getClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -16,10 +19,57 @@ export function hasGeminiKey(): boolean {
   return Boolean(apiKey && apiKey.trim() && apiKey !== 'MY_GEMINI_API_KEY');
 }
 
+export function validateHttpBaseUrl(raw: string): string {
+  const clean = String(raw || '').trim().replace(/\/+$/, '');
+  if (!clean) throw new Error('Base URL is required.');
+  let parsed: URL;
+  try {
+    parsed = new URL(clean);
+  } catch {
+    throw new Error('Enter a valid http:// or https:// base URL.');
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('Base URL must start with http:// or https://.');
+  }
+  return clean;
+}
+
+function buildChatCompletionsUrl(baseUrl: string): string {
+  const clean = baseUrl.replace(/\/+$/, '');
+  if (clean.endsWith('/chat/completions')) return clean;
+  if (clean.endsWith('/v1')) return `${clean}/chat/completions`;
+  return `${clean}/v1/chat/completions`;
+}
+
+export function getActiveAiProvider(): { provider: AiProviderId; model: string; label: string } {
+  const keys = getKeys();
+  const provider = keys.activeAiProvider || 'gemini';
+  if (provider === 'hermes' && (keys.hermesBaseUrl || 'http://127.0.0.1:8642/v1')) {
+    return {
+      provider: 'hermes',
+      model: keys.hermesModel || 'hermes-agent',
+      label: 'Hermes-Agent',
+    };
+  }
+  if (provider === 'llm' && keys.llmBaseUrl) {
+    return {
+      provider: 'llm',
+      model: keys.llmModel || 'default',
+      label: 'Custom LLM',
+    };
+  }
+  return {
+    provider: 'gemini',
+    model: DEFAULT_MODEL,
+    label: 'Gemini',
+  };
+}
+
 export function sanitizeError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err || 'Unknown error');
   return raw
     .replace(/AIza[0-9A-Za-z\-_]{20,}/g, '[redacted]')
+    .replace(/sk-[A-Za-z0-9\-_]{16,}/g, '[redacted]')
     .replace(/key=[^&\s"']+/gi, 'key=[redacted]')
     .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, 'Bearer [redacted]')
     .slice(0, 320);
@@ -32,7 +82,136 @@ export interface AskOptions {
   timeoutMs?: number;
 }
 
+async function callOpenAICompatible(opts: {
+  baseUrl: string;
+  apiKey?: string;
+  model: string;
+  prompt: string;
+  systemInstruction?: string;
+  jsonMode?: boolean;
+  timeoutMs?: number;
+}): Promise<string> {
+  const endpoint = buildChatCompletionsUrl(opts.baseUrl);
+  const messages: { role: 'system' | 'user'; content: string }[] = [];
+  if (opts.systemInstruction) {
+    messages.push({ role: 'system', content: opts.systemInstruction });
+  }
+  messages.push({ role: 'user', content: opts.prompt });
+
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (opts.apiKey && opts.apiKey.trim()) {
+    headers['Authorization'] = `Bearer ${opts.apiKey.trim()}`;
+  }
+
+  const doRequest = async (withJsonFormat: boolean) => {
+    const body: Record<string, unknown> = {
+      model: opts.model,
+      messages,
+      stream: false,
+    };
+    if (withJsonFormat) {
+      body.response_format = { type: 'json_object' };
+    }
+    const r = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(opts.timeoutMs || 90000),
+    });
+    return r;
+  };
+
+  let res = await doRequest(Boolean(opts.jsonMode));
+  // Some OpenAI-compatible servers / local agents reject response_format: json_object
+  if (!res.ok && opts.jsonMode && (res.status === 400 || res.status === 422)) {
+    res = await doRequest(false);
+  }
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Endpoint HTTP ${res.status}${errText ? `: ${sanitizeError(errText)}` : ''}`);
+  }
+  const data = (await res.json()) as {
+    choices?: { message?: { content?: string | { text?: string }[] } }[];
+    error?: { message?: string } | string;
+  };
+  if (data.error) {
+    throw new Error(typeof data.error === 'string' ? data.error : data.error.message || 'Provider error');
+  }
+  const content = data.choices?.[0]?.message?.content;
+  const text = Array.isArray(content)
+    ? content.map((c) => (typeof c === 'string' ? c : c.text || '')).join('')
+    : String(content || '');
+  if (!text.trim()) {
+    throw new Error('Provider returned an empty response.');
+  }
+  return text.trim();
+}
+
+export async function testOpenAICompatible(opts: {
+  baseUrl: string;
+  apiKey?: string;
+  model: string;
+}): Promise<{ ok: boolean; message: string }> {
+  const cleanBase = validateHttpBaseUrl(opts.baseUrl);
+  const headers: Record<string, string> = {};
+  if (opts.apiKey && opts.apiKey.trim()) {
+    headers['Authorization'] = `Bearer ${opts.apiKey.trim()}`;
+  }
+  // Try lightweight GET /models first
+  const modelsUrl = cleanBase.endsWith('/v1') ? `${cleanBase}/models` : `${cleanBase}/v1/models`;
+  try {
+    const r = await fetch(modelsUrl, { headers, signal: AbortSignal.timeout(8000) });
+    if (r.ok) {
+      return { ok: true, message: `Connected (${modelsUrl})` };
+    }
+    if (r.status === 401 || r.status === 403) {
+      return { ok: false, message: `Auth rejected (HTTP ${r.status}). Check your API key.` };
+    }
+  } catch {
+    // Fall through to tiny chat completion check
+  }
+
+  try {
+    await callOpenAICompatible({
+      baseUrl: cleanBase,
+      apiKey: opts.apiKey,
+      model: opts.model,
+      prompt: 'Reply with OK.',
+      timeoutMs: 12000,
+    });
+    return { ok: true, message: `Connected and verified model "${opts.model}".` };
+  } catch (err) {
+    return { ok: false, message: sanitizeError(err) };
+  }
+}
+
 export async function askText(prompt: string, opts: AskOptions = {}): Promise<string> {
+  const keys = getKeys();
+  const provider = keys.activeAiProvider || 'gemini';
+
+  if (provider === 'hermes') {
+    const baseUrl = keys.hermesBaseUrl || 'http://127.0.0.1:8642/v1';
+    return callOpenAICompatible({
+      baseUrl,
+      apiKey: keys.hermesApiKey,
+      model: keys.hermesModel || 'hermes-agent',
+      prompt,
+      systemInstruction: opts.systemInstruction,
+      timeoutMs: opts.timeoutMs,
+    });
+  }
+
+  if (provider === 'llm' && keys.llmBaseUrl) {
+    return callOpenAICompatible({
+      baseUrl: keys.llmBaseUrl,
+      apiKey: keys.llmApiKey,
+      model: keys.llmModel || 'gpt-4o-mini',
+      prompt,
+      systemInstruction: opts.systemInstruction,
+      timeoutMs: opts.timeoutMs,
+    });
+  }
+
   const ai = getClient();
   if (!ai) {
     throw new Error('GEMINI_API_KEY is not configured on the server.');
@@ -56,37 +235,56 @@ export async function askJson<T>(
   schema: Record<string, unknown>,
   opts: AskOptions = {}
 ): Promise<T> {
-  const ai = getClient();
-  if (!ai) {
-    throw new Error('GEMINI_API_KEY is not configured on the server.');
-  }
-  const model = opts.model && opts.model.startsWith('gemini-') ? opts.model : DEFAULT_MODEL;
-  const interaction = await ai.interactions.create({
-    model,
-    input: prompt,
-    system_instruction: opts.systemInstruction,
-    store: false,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema,
-    },
-  } as Parameters<GoogleGenAI['interactions']['create']>[0]);
+  const keys = getKeys();
+  const provider = keys.activeAiProvider || 'gemini';
+  let raw = '';
 
-  const raw = ((interaction as { output_text?: string }).output_text || '').trim();
-  if (!raw) throw new Error('Model returned empty JSON.');
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    const start = raw.indexOf('{');
-    const end = raw.lastIndexOf('}');
-    if (start >= 0 && end > start) {
-      return JSON.parse(raw.slice(start, end + 1)) as T;
+  if (provider === 'hermes' || (provider === 'llm' && keys.llmBaseUrl)) {
+    const sys = `${opts.systemInstruction || 'You are a helpful assistant.'}\nReturn ONLY valid JSON matching this schema (no markdown fences, no commentary):\n${JSON.stringify(schema)}`;
+    raw = await callOpenAICompatible({
+      baseUrl: provider === 'hermes' ? keys.hermesBaseUrl || 'http://127.0.0.1:8642/v1' : keys.llmBaseUrl!,
+      apiKey: provider === 'hermes' ? keys.hermesApiKey : keys.llmApiKey,
+      model: provider === 'hermes' ? keys.hermesModel || 'hermes-agent' : keys.llmModel || 'gpt-4o-mini',
+      prompt,
+      systemInstruction: sys,
+      jsonMode: true,
+      timeoutMs: opts.timeoutMs,
+    });
+  } else {
+    const ai = getClient();
+    if (!ai) {
+      throw new Error('GEMINI_API_KEY is not configured on the server.');
     }
-    const aStart = raw.indexOf('[');
-    const aEnd = raw.lastIndexOf(']');
+    const model = opts.model && opts.model.startsWith('gemini-') ? opts.model : DEFAULT_MODEL;
+    const interaction = await ai.interactions.create({
+      model,
+      input: prompt,
+      system_instruction: opts.systemInstruction,
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema,
+      },
+    } as Parameters<GoogleGenAI['interactions']['create']>[0]);
+
+    raw = ((interaction as { output_text?: string }).output_text || '').trim();
+  }
+
+  if (!raw) throw new Error('Model returned empty JSON.');
+  const stripped = raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+  try {
+    return JSON.parse(stripped) as T;
+  } catch {
+    const start = stripped.indexOf('{');
+    const end = stripped.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      return JSON.parse(stripped.slice(start, end + 1)) as T;
+    }
+    const aStart = stripped.indexOf('[');
+    const aEnd = stripped.lastIndexOf(']');
     if (aStart >= 0 && aEnd > aStart) {
-      return JSON.parse(raw.slice(aStart, aEnd + 1)) as T;
+      return JSON.parse(stripped.slice(aStart, aEnd + 1)) as T;
     }
     throw new Error('Could not parse structured JSON from model output.');
   }

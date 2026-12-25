@@ -118,6 +118,8 @@ export interface WebsiteBuild {
   coverUrl?: string;
   netlifyUrl?: string;
   netlifySiteId?: string;
+  cloudflareUrl?: string;
+  cloudflareProject?: string;
   clientId?: string;
   clientName?: string;
   parentId?: string;

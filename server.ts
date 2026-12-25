@@ -34,8 +34,15 @@ import {
   safeId,
   resolveSafe,
 } from './server/store.ts';
-import { hasGeminiKey, sanitizeError } from './server/ai.ts';
+import {
+  hasGeminiKey,
+  sanitizeError,
+  testOpenAICompatible,
+  validateHttpBaseUrl,
+  type AiProviderId,
+} from './server/ai.ts';
 import { extractBrandKit } from './server/brandKit.ts';
+import { deployToCloudflarePages, slugifyCfProject, verifyCloudflareToken } from './server/cloudflare.ts';
 import { detectGflow, validateGflowBin, type GflowStatus } from './server/gflow.ts';
 import { buildZip } from './server/zip.ts';
 import { listCountries, searchTowns } from './server/places.ts';
@@ -85,9 +92,56 @@ function buildConnections(): ConnectionItem[] {
       id: 'models',
       name: 'Builder AI Engine',
       status: geminiOk ? 'connected' : 'not_connected',
-      summary: geminiOk ? `Active model: ${getSettings().model || 'gemini-helium'}` : 'Managed on server environment.',
+      summary:
+        (keys.activeAiProvider || 'gemini') === 'gemini'
+          ? geminiOk
+            ? `Active default model: ${getSettings().model || 'gemini-helium'}`
+            : 'Managed on server environment.'
+          : 'Built-in Gemini engine (switch back anytime).',
       detail: 'Powers scouting, questions, briefs, builds, reviews, and Compass chat.',
       canConfigure: false,
+      meta: {
+        kind: 'ai_provider',
+        providerId: 'gemini',
+        isDefault: (keys.activeAiProvider || 'gemini') === 'gemini',
+      },
+    },
+    {
+      id: 'llm',
+      name: 'Custom LLM',
+      status: keys.llmBaseUrl ? 'connected' : 'not_connected',
+      summary: keys.llmBaseUrl
+        ? `${keys.activeAiProvider === 'llm' ? 'Active AI engine. ' : ''}${keys.llmModel || 'default'} via ${keys.llmBaseUrl}`
+        : 'Connect any OpenAI-compatible LLM (OpenRouter, OpenAI, Groq, Ollama, LM Studio).',
+      detail: 'Calls /v1/chat/completions server-side so API keys never leave the server.',
+      canConfigure: true,
+      meta: {
+        kind: 'ai_provider',
+        providerId: 'llm',
+        isDefault: keys.activeAiProvider === 'llm',
+        baseUrl: keys.llmBaseUrl || '',
+        model: keys.llmModel || '',
+        hasKey: Boolean(keys.llmApiKey),
+      },
+    },
+    {
+      id: 'hermes',
+      name: 'Hermes-Agent',
+      status: keys.hermesBaseUrl ? 'connected' : 'not_connected',
+      summary: keys.hermesBaseUrl
+        ? `${keys.activeAiProvider === 'hermes' ? 'Active AI engine. ' : ''}${keys.hermesModel || 'hermes-agent'} via ${keys.hermesBaseUrl}`
+        : 'Connect Nous Research Hermes-Agent OpenAI-compatible gateway (hermes gateway).',
+      detail: 'Default local endpoint: http://127.0.0.1:8642/v1 (set API_SERVER_ENABLED=true).',
+      canConfigure: true,
+      meta: {
+        kind: 'ai_provider',
+        providerId: 'hermes',
+        isDefault: keys.activeAiProvider === 'hermes',
+        baseUrl: keys.hermesBaseUrl || 'http://127.0.0.1:8642/v1',
+        model: keys.hermesModel || 'hermes-agent',
+        hasKey: Boolean(keys.hermesApiKey),
+        url: 'https://github.com/NousResearch/hermes-agent',
+      },
     },
     {
       id: 'serpapi',
@@ -100,14 +154,43 @@ function buildConnections(): ConnectionItem[] {
       canConfigure: true,
     },
     {
+      id: 'cloudflare',
+      name: 'Cloudflare Pages',
+      status: keys.cloudflareAccountId && keys.cloudflareToken ? 'connected' : 'not_connected',
+      summary:
+        keys.cloudflareAccountId && keys.cloudflareToken
+          ? `${(keys.defaultPublishProvider || 'cloudflare') === 'cloudflare' ? 'Default publisher. ' : ''}Deploy websites directly to *.pages.dev.`
+          : 'Publish built websites directly to Cloudflare Pages (*.pages.dev).',
+      detail: 'Requires Account ID + API Token with Cloudflare Pages:Edit permission.',
+      canConfigure: true,
+      meta: {
+        kind: 'publish_provider',
+        providerId: 'cloudflare',
+        isDefault:
+          keys.cloudflareAccountId && keys.cloudflareToken
+            ? (keys.defaultPublishProvider || 'cloudflare') === 'cloudflare'
+            : keys.defaultPublishProvider === 'cloudflare',
+        accountId: keys.cloudflareAccountId || '',
+        project: keys.cloudflareProject || '',
+        hasKey: Boolean(keys.cloudflareToken),
+      },
+    },
+    {
       id: 'netlify',
       name: 'Netlify Publishing',
       status: keys.netlify ? 'connected' : 'not_connected',
       summary: keys.netlify
-        ? 'Connected. Publish built websites to live Netlify URLs.'
+        ? `${keys.defaultPublishProvider === 'netlify' || !(keys.cloudflareAccountId && keys.cloudflareToken) ? 'Default publisher. ' : ''}Publish built websites to live Netlify URLs.`
         : 'Optional. Built websites already have local preview links inside Compass.',
       detail: 'Add a Netlify personal access token to publish publicly.',
       canConfigure: true,
+      meta: {
+        kind: 'publish_provider',
+        providerId: 'netlify',
+        isDefault: keys.netlify
+          ? keys.defaultPublishProvider === 'netlify' || !(keys.cloudflareAccountId && keys.cloudflareToken)
+          : false,
+      },
     },
     {
       id: 'mobbin',
@@ -353,6 +436,48 @@ app.post('/api/netlify/key', async (req, res) => {
   }
 });
 
+app.post('/api/cloudflare/config', async (req, res) => {
+  try {
+    if (req.body?.clear) {
+      const cur = getKeys();
+      saveKeys({
+        cloudflareAccountId: '',
+        cloudflareToken: '',
+        cloudflareProject: '',
+        ...(cur.defaultPublishProvider === 'cloudflare' && cur.netlify ? { defaultPublishProvider: 'netlify' as const } : {}),
+      });
+      res.json({ ok: true, connections: buildConnections() });
+      return;
+    }
+    const cur = getKeys();
+    const accountId = String(req.body?.accountId || cur.cloudflareAccountId || '').trim();
+    const incomingToken = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
+    const token = incomingToken || cur.cloudflareToken || '';
+    const project = String(req.body?.project ?? cur.cloudflareProject ?? '').trim();
+
+    if (!accountId || !token) {
+      res.status(400).json({ error: 'Both Cloudflare Account ID and API Token are required.' });
+      return;
+    }
+    await verifyCloudflareToken(accountId, token);
+    saveKeys({
+      cloudflareAccountId: accountId,
+      cloudflareToken: token,
+      cloudflareProject: project ? slugifyCfProject(project) : '',
+      ...(req.body?.setDefault || !cur.defaultPublishProvider ? { defaultPublishProvider: 'cloudflare' as const } : {}),
+    });
+    res.json({ ok: true, connections: buildConnections() });
+  } catch (err) {
+    res.status(400).json({ error: sanitizeError(err) });
+  }
+});
+
+app.post('/api/publish-provider/default', (req, res) => {
+  const provider = req.body?.provider === 'netlify' ? 'netlify' : 'cloudflare';
+  saveKeys({ defaultPublishProvider: provider });
+  res.json({ ok: true, connections: buildConnections() });
+});
+
 app.post('/api/google-flow/check', async (req, res) => {
   try {
     const requestedBin = typeof req.body?.bin === 'string' ? req.body.bin.trim() : undefined;
@@ -392,6 +517,139 @@ app.post('/api/image-provider/default', (req, res) => {
   if (provider === 'google-flow') patch.googleFlowConnected = true;
   saveKeys(patch);
   res.json({ ok: true, connections: buildConnections() });
+});
+
+app.post('/api/ai-provider/default', (req, res) => {
+  const raw = String(req.body?.provider || 'gemini');
+  const provider: AiProviderId = raw === 'llm' || raw === 'hermes' ? raw : 'gemini';
+  const keys = getKeys();
+  if (provider === 'llm' && !keys.llmBaseUrl) {
+    res.status(400).json({ error: 'Configure a Custom LLM base URL first.' });
+    return;
+  }
+  if (provider === 'hermes' && !keys.hermesBaseUrl) {
+    saveKeys({
+      activeAiProvider: 'hermes',
+      hermesBaseUrl: 'http://127.0.0.1:8642/v1',
+      hermesModel: keys.hermesModel || 'hermes-agent',
+    });
+  } else {
+    saveKeys({ activeAiProvider: provider });
+  }
+  const updated = getKeys();
+  const settings = saveSettings({
+    provider: provider === 'hermes' ? 'Hermes-Agent' : provider === 'llm' ? 'Custom LLM' : 'Gemini',
+    model:
+      provider === 'hermes'
+        ? updated.hermesModel || 'hermes-agent'
+        : provider === 'llm'
+          ? updated.llmModel || 'default'
+          : 'gemini-helium',
+  });
+  res.json({ ok: true, settings, connections: buildConnections() });
+});
+
+app.post('/api/llm/config', async (req, res) => {
+  try {
+    const clear = Boolean(req.body?.clear);
+    if (clear) {
+      const cur = getKeys();
+      saveKeys({
+        llmBaseUrl: '',
+        llmModel: '',
+        llmApiKey: '',
+        ...(cur.activeAiProvider === 'llm' ? { activeAiProvider: 'gemini' as const } : {}),
+      });
+      res.json({ ok: true, connections: buildConnections() });
+      return;
+    }
+    const baseUrl = validateHttpBaseUrl(String(req.body?.baseUrl || ''));
+    const model = String(req.body?.model || '').trim() || 'gpt-4o-mini';
+    const cur = getKeys();
+    const incomingKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : undefined;
+    const nextKey = req.body?.clearKey ? '' : incomingKey ? incomingKey : cur.llmApiKey || '';
+
+    let testResult: { ok: boolean; message: string } | undefined;
+    if (req.body?.test) {
+      testResult = await testOpenAICompatible({ baseUrl, apiKey: nextKey, model });
+    }
+    saveKeys({
+      llmBaseUrl: baseUrl,
+      llmModel: model,
+      llmApiKey: nextKey,
+      ...(req.body?.setDefault ? { activeAiProvider: 'llm' as const } : {}),
+    });
+    if (req.body?.setDefault) {
+      saveSettings({ provider: 'Custom LLM', model });
+    }
+    res.json({ ok: true, test: testResult, connections: buildConnections() });
+  } catch (err) {
+    res.status(400).json({ error: sanitizeError(err) });
+  }
+});
+
+app.post('/api/llm/test', async (_req, res) => {
+  const keys = getKeys();
+  if (!keys.llmBaseUrl) {
+    res.status(400).json({ error: 'Configure a Custom LLM base URL first.' });
+    return;
+  }
+  const test = await testOpenAICompatible({
+    baseUrl: keys.llmBaseUrl,
+    apiKey: keys.llmApiKey,
+    model: keys.llmModel || 'gpt-4o-mini',
+  });
+  res.json({ ok: test.ok, test, connections: buildConnections() });
+});
+
+app.post('/api/hermes/config', async (req, res) => {
+  try {
+    const clear = Boolean(req.body?.clear);
+    if (clear) {
+      const cur = getKeys();
+      saveKeys({
+        hermesBaseUrl: '',
+        hermesModel: '',
+        hermesApiKey: '',
+        ...(cur.activeAiProvider === 'hermes' ? { activeAiProvider: 'gemini' as const } : {}),
+      });
+      res.json({ ok: true, connections: buildConnections() });
+      return;
+    }
+    const baseUrl = validateHttpBaseUrl(String(req.body?.baseUrl || 'http://127.0.0.1:8642/v1'));
+    const model = String(req.body?.model || '').trim() || 'hermes-agent';
+    const cur = getKeys();
+    const incomingKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : undefined;
+    const nextKey = req.body?.clearKey ? '' : incomingKey ? incomingKey : cur.hermesApiKey || '';
+
+    let testResult: { ok: boolean; message: string } | undefined;
+    if (req.body?.test) {
+      testResult = await testOpenAICompatible({ baseUrl, apiKey: nextKey, model });
+    }
+    saveKeys({
+      hermesBaseUrl: baseUrl,
+      hermesModel: model,
+      hermesApiKey: nextKey,
+      ...(req.body?.setDefault ? { activeAiProvider: 'hermes' as const } : {}),
+    });
+    if (req.body?.setDefault) {
+      saveSettings({ provider: 'Hermes-Agent', model });
+    }
+    res.json({ ok: true, test: testResult, connections: buildConnections() });
+  } catch (err) {
+    res.status(400).json({ error: sanitizeError(err) });
+  }
+});
+
+app.post('/api/hermes/test', async (_req, res) => {
+  const keys = getKeys();
+  const baseUrl = keys.hermesBaseUrl || 'http://127.0.0.1:8642/v1';
+  const test = await testOpenAICompatible({
+    baseUrl,
+    apiKey: keys.hermesApiKey,
+    model: keys.hermesModel || 'hermes-agent',
+  });
+  res.json({ ok: test.ok, test, connections: buildConnections() });
 });
 
 app.post('/api/higgsfield/key', (req, res) => {
@@ -696,13 +954,29 @@ app.post('/api/websites/:id/publish', async (req, res) => {
     return;
   }
   const keys = getKeys();
-  if (!keys.netlify) {
-    // Provide honest local live preview URL without faking a Netlify URL
+  const hasCf = Boolean(keys.cloudflareAccountId && keys.cloudflareToken);
+  const hasNetlify = Boolean(keys.netlify);
+  const requested = req.body?.provider as 'cloudflare' | 'netlify' | undefined;
+
+  const target: 'cloudflare' | 'netlify' | 'local' =
+    requested === 'cloudflare' && hasCf
+      ? 'cloudflare'
+      : requested === 'netlify' && hasNetlify
+        ? 'netlify'
+        : (keys.defaultPublishProvider || 'cloudflare') === 'cloudflare' && hasCf
+          ? 'cloudflare'
+          : hasNetlify
+            ? 'netlify'
+            : hasCf
+              ? 'cloudflare'
+              : 'local';
+
+  if (target === 'local') {
     res.json({
       ok: true,
       mode: 'local',
       previewUrl: build.previewUrl,
-      message: 'Local preview link is ready. Connect Netlify in Connections to publish publicly.',
+      message: 'Local preview link is ready. Connect Cloudflare Pages or Netlify in Connections to publish publicly.',
     });
     return;
   }
@@ -716,8 +990,24 @@ app.post('/api/websites/:id/publish', async (req, res) => {
       .readdirSync(siteDir)
       .filter((f) => fs.statSync(path.join(siteDir, f)).isFile())
       .map((f) => ({ name: f, data: fs.readFileSync(path.join(siteDir, f)) }));
-    const zipBuf = buildZip(entries);
 
+    if (target === 'cloudflare') {
+      const prefix = keys.cloudflareProject ? `${keys.cloudflareProject}-` : '';
+      const projectName = build.cloudflareProject || slugifyCfProject(`${prefix}${build.name}-v${build.ver}`);
+      const cf = await deployToCloudflarePages({
+        accountId: keys.cloudflareAccountId!,
+        token: keys.cloudflareToken!,
+        projectName,
+        files: entries,
+      });
+      build.cloudflareUrl = cf.url;
+      build.cloudflareProject = cf.projectName;
+      saveBuild(build);
+      res.json({ ok: true, mode: 'cloudflare', cloudflareUrl: build.cloudflareUrl, build });
+      return;
+    }
+
+    const zipBuf = buildZip(entries);
     const endpoint = build.netlifySiteId
       ? `https://api.netlify.com/api/v1/sites/${build.netlifySiteId}/deploys`
       : 'https://api.netlify.com/api/v1/sites';
@@ -750,6 +1040,8 @@ app.post('/api/websites/:id/unlink', (req, res) => {
   }
   build.netlifyUrl = undefined;
   build.netlifySiteId = undefined;
+  build.cloudflareUrl = undefined;
+  build.cloudflareProject = undefined;
   saveBuild(build);
   res.json({ ok: true, build });
 });
