@@ -150,9 +150,45 @@ export const ConnectionsTab: React.FC<ConnectionsTabProps> = ({
   const [query, setQuery] = useState('');
 
   const [llmForm, setLlmForm] = useState({ baseUrl: '', model: '', apiKey: '' });
+  const [llmModels, setLlmModels] = useState<string[]>([]);
+  const [loadingLlmModels, setLoadingLlmModels] = useState(false);
   const [hermesForm, setHermesForm] = useState({ baseUrl: 'http://127.0.0.1:8642/v1', model: 'hermes-agent', apiKey: '' });
+  const [hermesModels, setHermesModels] = useState<string[]>([]);
+  const [loadingHermesModels, setLoadingHermesModels] = useState(false);
   const [cfForm, setCfForm] = useState({ accountId: '', project: '', token: '' });
   const [stitchForm, setStitchForm] = useState({ apiKey: '', projectId: '', modelId: '' });
+
+  const loadModelsFor = async (kind: 'llm' | 'hermes') => {
+    const isLlm = kind === 'llm';
+    const form = isLlm ? llmForm : hermesForm;
+    if (!form.baseUrl.trim()) {
+      onNotify(`Enter a ${isLlm ? 'Base URL' : 'Gateway URL'} first.`, true);
+      return;
+    }
+    if (isLlm) setLoadingLlmModels(true);
+    else setLoadingHermesModels(true);
+    try {
+      const res = isLlm
+        ? await api.fetchLlmModels({ baseUrl: form.baseUrl.trim(), apiKey: form.apiKey.trim() || undefined })
+        : await api.fetchHermesModels({ baseUrl: form.baseUrl.trim(), apiKey: form.apiKey.trim() || undefined });
+      if (isLlm) setLlmModels(res.models);
+      else setHermesModels(res.models);
+      if (res.models.length === 0) {
+        onNotify('Endpoint responded, but returned no models.', true);
+      } else {
+        if (!form.model.trim()) {
+          if (isLlm) setLlmForm((p) => ({ ...p, model: res.models[0] }));
+          else setHermesForm((p) => ({ ...p, model: res.models[0] }));
+        }
+        onNotify(`Loaded ${res.models.length} model${res.models.length === 1 ? '' : 's'}.`);
+      }
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Could not fetch models', true);
+    } finally {
+      if (isLlm) setLoadingLlmModels(false);
+      else setLoadingHermesModels(false);
+    }
+  };
 
   const saveConfig = async (id: string) => {
     setSaving(true);
@@ -455,14 +491,48 @@ export const ConnectionsTab: React.FC<ConnectionsTabProps> = ({
                         />
                       </div>
                       <div>
-                        <label style={labelStyle}>Model</label>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                          <label style={{ ...labelStyle, marginBottom: 0 }}>Model</label>
+                          <button
+                            type="button"
+                            className="btn-ghost"
+                            style={{ fontSize: 11, padding: '2px 7px' }}
+                            disabled={loadingLlmModels}
+                            onClick={() => loadModelsFor('llm')}
+                          >
+                            <RefreshCw size={10} className={loadingLlmModels ? 'animate-spin' : undefined} />{' '}
+                            {loadingLlmModels ? 'Fetching...' : 'Fetch models'}
+                          </button>
+                        </div>
                         <input
                           type="text"
+                          list="llm-models-list"
                           value={llmForm.model}
                           onChange={(e) => setLlmForm((p) => ({ ...p, model: e.target.value }))}
                           placeholder="gpt-4o-mini"
                           style={inputStyle}
                         />
+                        {llmModels.length > 0 && (
+                          <>
+                            <datalist id="llm-models-list">
+                              {llmModels.map((m) => (
+                                <option key={m} value={m} />
+                              ))}
+                            </datalist>
+                            <select
+                              value={llmModels.includes(llmForm.model) ? llmForm.model : ''}
+                              onChange={(e) => {
+                                if (e.target.value) setLlmForm((p) => ({ ...p, model: e.target.value }));
+                              }}
+                              style={{ ...inputStyle, marginTop: 6, fontSize: 12 }}
+                            >
+                              <option value="">Choose from {llmModels.length} live models...</option>
+                              {llmModels.map((m) => (
+                                <option key={m} value={m}>{m}</option>
+                              ))}
+                            </select>
+                          </>
+                        )}
                       </div>
                       <div>
                         <label style={labelStyle}>API key (optional{c.meta?.hasKey ? ' — saved, leave blank to keep' : ''})</label>
@@ -561,14 +631,48 @@ export const ConnectionsTab: React.FC<ConnectionsTabProps> = ({
                         />
                       </div>
                       <div>
-                        <label style={labelStyle}>Model</label>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                          <label style={{ ...labelStyle, marginBottom: 0 }}>Model</label>
+                          <button
+                            type="button"
+                            className="btn-ghost"
+                            style={{ fontSize: 11, padding: '2px 7px' }}
+                            disabled={loadingHermesModels}
+                            onClick={() => loadModelsFor('hermes')}
+                          >
+                            <RefreshCw size={10} className={loadingHermesModels ? 'animate-spin' : undefined} />{' '}
+                            {loadingHermesModels ? 'Fetching...' : 'Fetch models'}
+                          </button>
+                        </div>
                         <input
                           type="text"
+                          list="hermes-models-list"
                           value={hermesForm.model}
                           onChange={(e) => setHermesForm((p) => ({ ...p, model: e.target.value }))}
                           placeholder="hermes-agent"
                           style={inputStyle}
                         />
+                        {hermesModels.length > 0 && (
+                          <>
+                            <datalist id="hermes-models-list">
+                              {hermesModels.map((m) => (
+                                <option key={m} value={m} />
+                              ))}
+                            </datalist>
+                            <select
+                              value={hermesModels.includes(hermesForm.model) ? hermesForm.model : ''}
+                              onChange={(e) => {
+                                if (e.target.value) setHermesForm((p) => ({ ...p, model: e.target.value }));
+                              }}
+                              style={{ ...inputStyle, marginTop: 6, fontSize: 12 }}
+                            >
+                              <option value="">Choose from {hermesModels.length} live models...</option>
+                              {hermesModels.map((m) => (
+                                <option key={m} value={m}>{m}</option>
+                              ))}
+                            </select>
+                          </>
+                        )}
                       </div>
                       <div>
                         <label style={labelStyle}>API_SERVER_KEY (optional{c.meta?.hasKey ? ' — saved, leave blank to keep' : ''})</label>

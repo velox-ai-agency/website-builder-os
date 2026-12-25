@@ -36,6 +36,7 @@ import {
 } from './server/store.ts';
 import {
   hasGeminiKey,
+  listOpenAICompatibleModels,
   sanitizeError,
   testOpenAICompatible,
   validateHttpBaseUrl,
@@ -408,6 +409,17 @@ app.post('/api/settings', (req, res) => {
   res.json(saveSettings(patch));
 });
 
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    status: 'ok',
+    uptimeSeconds: Math.floor(process.uptime()),
+    activeAiProvider: getKeys().activeAiProvider || 'gemini',
+    version: '2.0.0',
+    timestamp: new Date().toISOString(),
+  });
+});
+
 app.get('/api/update', (_req, res) => {
   res.json({ version: '2.0.0', upToDate: true, checkedAt: new Date().toISOString() });
 });
@@ -684,6 +696,19 @@ app.post('/api/llm/test', async (_req, res) => {
   res.json({ ok: test.ok, test, connections: buildConnections() });
 });
 
+app.post('/api/llm/models', async (req, res) => {
+  try {
+    const cur = getKeys();
+    const rawBase = typeof req.body?.baseUrl === 'string' && req.body.baseUrl.trim() ? req.body.baseUrl : cur.llmBaseUrl || '';
+    const baseUrl = validateHttpBaseUrl(rawBase);
+    const apiKey = typeof req.body?.apiKey === 'string' && req.body.apiKey.trim() ? req.body.apiKey.trim() : cur.llmApiKey;
+    const models = await listOpenAICompatibleModels({ baseUrl, apiKey });
+    res.json({ ok: true, models });
+  } catch (err) {
+    res.status(400).json({ error: sanitizeError(err) });
+  }
+});
+
 app.post('/api/hermes/config', async (req, res) => {
   try {
     const clear = Boolean(req.body?.clear);
@@ -732,6 +757,25 @@ app.post('/api/hermes/test', async (_req, res) => {
     model: keys.hermesModel || 'hermes-agent',
   });
   res.json({ ok: test.ok, test, connections: buildConnections() });
+});
+
+app.post('/api/hermes/models', async (req, res) => {
+  try {
+    const cur = getKeys();
+    const rawBase =
+      typeof req.body?.baseUrl === 'string' && req.body.baseUrl.trim()
+        ? req.body.baseUrl
+        : cur.hermesBaseUrl || 'http://127.0.0.1:8642/v1';
+    const baseUrl = validateHttpBaseUrl(rawBase);
+    const apiKey =
+      typeof req.body?.apiKey === 'string' && req.body.apiKey.trim()
+        ? req.body.apiKey.trim()
+        : cur.hermesApiKey;
+    const models = await listOpenAICompatibleModels({ baseUrl, apiKey });
+    res.json({ ok: true, models });
+  } catch (err) {
+    res.status(400).json({ error: sanitizeError(err) });
+  }
 });
 
 app.post('/api/higgsfield/key', (req, res) => {

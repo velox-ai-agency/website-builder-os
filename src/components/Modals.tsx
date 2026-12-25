@@ -791,6 +791,30 @@ export const WatchSplitModal: React.FC<{
             )}
           </div>
           <aside style={{ borderLeft: '1px solid var(--line)', padding: 14, overflowY: 'auto', background: 'var(--surface)' }} className="max-[860px]:hidden">
+            {build.stitchScreenshotUrl && (
+              <div style={{ marginBottom: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    Stitch original
+                  </span>
+                  <a
+                    href={build.stitchScreenshotUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ fontSize: 11, color: 'var(--muted)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3 }}
+                  >
+                    Open <ExternalLink size={10} />
+                  </a>
+                </div>
+                <div style={{ borderRadius: 10, overflow: 'hidden', border: '1px solid color-mix(in srgb, var(--accent) 45%, var(--line))', background: '#0e1014' }}>
+                  <img
+                    src={build.stitchScreenshotUrl}
+                    alt={`Google Stitch original screen for ${build.name}`}
+                    style={{ width: '100%', height: 'auto', maxHeight: 220, objectFit: 'cover', objectPosition: 'top', display: 'block' }}
+                  />
+                </div>
+              </div>
+            )}
             <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 10 }}>
               Ranked picks ({build.picks.length})
             </div>

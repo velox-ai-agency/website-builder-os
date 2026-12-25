@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Copy, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Copy, ChevronDown, ChevronUp, ExternalLink, Sparkles } from 'lucide-react';
+import { LiveSiteFrame } from './LiveSiteFrame';
 import type { StoryData } from '../types';
 
 interface StoryViewProps {
@@ -10,6 +11,7 @@ interface StoryViewProps {
 
 export const StoryView: React.FC<StoryViewProps> = ({ story, onBack, onNotify }) => {
   const [promptsOpen, setPromptsOpen] = useState(false);
+  const [stitchCompareMode, setStitchCompareMode] = useState<'split' | 'stitch' | 'live'>('split');
 
   const copy = async (text: string, label: string) => {
     try {
@@ -35,6 +37,93 @@ export const StoryView: React.FC<StoryViewProps> = ({ story, onBack, onNotify })
       <p style={{ color: 'var(--muted)', fontSize: 14, margin: '0 0 26px', fontFamily: 'Geist Mono, monospace' }}>
         {story.build.label} · v{story.build.ver} · {story.build.style === 'free' ? 'Fresh direction' : 'Follows picks'} · Engine: {story.build.model}
       </p>
+
+      {/* Google Stitch Original vs Polished Live Website */}
+      {story.build.stitchScreenshotUrl && (
+        <section style={{ padding: 20, borderRadius: 16, border: '1px solid color-mix(in srgb, var(--accent) 45%, var(--line))', background: 'var(--surface)', marginBottom: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+            <div>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontFamily: 'Geist Mono, monospace', color: 'var(--accent)', fontWeight: 600, marginBottom: 3 }}>
+                <Sparkles size={12} /> GOOGLE STITCH → LIVE WEBSITE
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
+                Compare the raw Stitch screen with the polished live build.
+                {story.build.stitchProjectId ? ` Project: ${story.build.stitchProjectId}` : ''}
+              </div>
+            </div>
+            <div style={{ display: 'inline-flex', gap: 4, padding: 3, borderRadius: 999, border: '1px solid var(--line)', background: 'var(--raised)' }}>
+              {([
+                ['split', 'Side by side'],
+                ['stitch', 'Stitch'],
+                ['live', 'Live site'],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setStitchCompareMode(key)}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    fontSize: 11.5,
+                    fontWeight: stitchCompareMode === key ? 600 : 450,
+                    border: 'none',
+                    background: stitchCompareMode === key ? 'var(--accent)' : 'transparent',
+                    color: stitchCompareMode === key ? '#fff' : 'var(--text)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: stitchCompareMode === 'split' ? 'repeat(auto-fit, minmax(300px, 1fr))' : '1fr',
+              gap: 12,
+            }}
+          >
+            {(stitchCompareMode === 'split' || stitchCompareMode === 'stitch') && (
+              <div style={{ borderRadius: 12, border: '1px solid var(--line)', background: 'var(--raised)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 12px', borderBottom: '1px solid var(--line)', fontSize: 11, fontFamily: 'Geist Mono, monospace', color: 'var(--muted)' }}>
+                  <span>STITCH ORIGINAL</span>
+                  <a href={story.build.stitchScreenshotUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    Full image <ExternalLink size={11} />
+                  </a>
+                </div>
+                <div style={{ background: '#0e1014', height: 420, overflow: 'auto' }}>
+                  <img
+                    src={story.build.stitchScreenshotUrl}
+                    alt={`Google Stitch original screen for ${story.build.name}`}
+                    style={{ width: '100%', height: 'auto', display: 'block' }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {(stitchCompareMode === 'split' || stitchCompareMode === 'live') && (
+              <div style={{ borderRadius: 12, border: '1px solid var(--line)', background: 'var(--raised)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 12px', borderBottom: '1px solid var(--line)', fontSize: 11, fontFamily: 'Geist Mono, monospace', color: 'var(--muted)' }}>
+                  <span>POLISHED LIVE WEBSITE</span>
+                  <a href={story.build.previewUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    Open tab <ExternalLink size={11} />
+                  </a>
+                </div>
+                <div style={{ height: 420, position: 'relative' }}>
+                  <LiveSiteFrame
+                    src={story.build.previewUrl}
+                    title={`Polished live build of ${story.build.name}`}
+                    interactive
+                    fitHeight
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Step 1: Idea */}
       <section style={{ padding: 20, borderRadius: 16, border: '1px solid var(--line)', background: 'var(--surface)', marginBottom: 14 }}>

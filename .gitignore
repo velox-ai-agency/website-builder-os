@@ -6,3 +6,15 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Local credentials & runtime workspace data
+data/keys.json
+data/cache/
+data/runs/
+data/builds/
+data/sites/
+data/uploads/
+data/clients/
+data/trash/
+data/img/
+data/*.json

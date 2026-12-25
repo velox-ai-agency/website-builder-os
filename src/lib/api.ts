@@ -107,6 +107,8 @@ export const api = {
     }),
   testLlm: () =>
     req<{ ok: boolean; test: { ok: boolean; message: string }; connections: ConnectionItem[] }>('/api/llm/test', { method: 'POST' }),
+  fetchLlmModels: (payload: { baseUrl?: string; apiKey?: string }) =>
+    req<{ ok: boolean; models: string[] }>('/api/llm/models', { method: 'POST', body: JSON.stringify(payload) }),
   saveHermesConfig: (payload: { baseUrl?: string; model?: string; apiKey?: string; clear?: boolean; clearKey?: boolean; test?: boolean; setDefault?: boolean }) =>
     req<{ ok: boolean; test?: { ok: boolean; message: string }; connections: ConnectionItem[] }>('/api/hermes/config', {
       method: 'POST',
@@ -114,6 +116,8 @@ export const api = {
     }),
   testHermes: () =>
     req<{ ok: boolean; test: { ok: boolean; message: string }; connections: ConnectionItem[] }>('/api/hermes/test', { method: 'POST' }),
+  fetchHermesModels: (payload: { baseUrl?: string; apiKey?: string }) =>
+    req<{ ok: boolean; models: string[] }>('/api/hermes/models', { method: 'POST', body: JSON.stringify(payload) }),
   saveCloudflareConfig: (payload: { accountId?: string; token?: string; project?: string; clear?: boolean; setDefault?: boolean }) =>
     req<{ ok: boolean; connections: ConnectionItem[] }>('/api/cloudflare/config', {
       method: 'POST',

@@ -20,6 +20,8 @@ import {
   safeId,
   resolveSafe,
   UPLOADS_DIR,
+  readSerpCache,
+  writeSerpCache,
 } from './store.ts';
 import { askJson, askText, hasGeminiKey, sanitizeError, stripHtmlFence } from './ai.ts';
 import { saveSpecimenSvg, generateSpecimenSvg } from './svgCards.ts';
@@ -210,6 +212,11 @@ export function startSearchRun(runId: string, opts?: { more?: boolean; extraNote
 
         const fetched = await Promise.allSettled(
           queries.map(async (item) => {
+            const cacheKey = `serp_img|v1|${item.q.toLowerCase().trim()}|${pageIdx}`;
+            const cached = readSerpCache<SerpImgResult[]>(cacheKey);
+            if (cached && cached.length > 0) {
+              return { src: item.src, query: item.q, items: cached };
+            }
             const url = new URL('https://serpapi.com/search.json');
             url.searchParams.set('engine', 'google_images');
             url.searchParams.set('q', item.q);
@@ -223,7 +230,9 @@ export function startSearchRun(runId: string, opts?: { more?: boolean; extraNote
             }
             const data = (await r.json()) as { images_results?: SerpImgResult[]; error?: string };
             if (data.error) throw new Error(data.error);
-            return { src: item.src, query: item.q, items: data.images_results || [] };
+            const items = data.images_results || [];
+            if (items.length > 0) writeSerpCache(cacheKey, items);
+            return { src: item.src, query: item.q, items };
           })
         );
 
@@ -1403,13 +1412,22 @@ export function startClientMission(opts: { businessType: string; country: string
     try {
       const allPlaces: Record<string, unknown>[] = [];
       for (let p = 0; p < mission.pages; p++) {
-        const q = encodeURIComponent(`${mission.businessType} in ${mission.city}, ${mission.country}`);
+        const queryText = `${mission.businessType} in ${mission.city}, ${mission.country}`;
+        const cacheKey = `serp_maps|v1|${queryText.toLowerCase().trim()}|${p}`;
+        const cached = readSerpCache<Record<string, unknown>[]>(cacheKey);
+        if (cached && cached.length > 0) {
+          allPlaces.push(...cached);
+          continue;
+        }
+        const q = encodeURIComponent(queryText);
         const url = `https://serpapi.com/search.json?engine=google_maps&type=search&q=${q}&start=${p * 20}&api_key=${encodeURIComponent(keys.serpapi || '')}`;
-        const resp = await fetch(url);
+        const resp = await fetch(url, { signal: AbortSignal.timeout(30000) });
         if (!resp.ok) throw new Error(`SerpAPI returned HTTP ${resp.status}`);
         const json = (await resp.json()) as { local_results?: Record<string, unknown>[]; error?: string };
         if (json.error) throw new Error(json.error);
-        allPlaces.push(...(json.local_results || []));
+        const results = json.local_results || [];
+        if (results.length > 0) writeSerpCache(cacheKey, results);
+        allPlaces.push(...results);
       }
 
       const m1 = getMission();

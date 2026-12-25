@@ -221,6 +221,22 @@ npm start
 
 > `npm start` executes `tsx server.ts`, serving the built frontend alongside all `/api/*` and `/concepts/*` routes on port `3000`.
 
+### Docker Self-Hosting (VPS)
+
+Build and run alongside Hermes-Agent or Ollama with persistent workspace data mounted to `/app/data`:
+
+```bash
+docker build -t website-builder-os .
+docker run -d \
+  --name website-builder-os \
+  -p 3000:3000 \
+  -v "$(pwd)/data:/app/data" \
+  --env-file .env \
+  website-builder-os
+```
+
+Docker automatically monitors `GET /api/health` every 30 seconds.
+
 ---
 
 ## Environment Variables
@@ -241,13 +257,13 @@ Open the **Connections** tab in the app to configure, test, and switch default p
 
 ### AI Engines
 
-Website Builder OS routes all text and JSON AI tasks (scouting helpers, clarifying questions, briefs, builds, reviews, outreach emails, and chat) through whichever engine is marked **DEFAULT**:
+Website Builder OS routes all text and JSON AI tasks (scouting helpers, clarifying questions, briefs, builds, reviews, outreach emails, and chat) through whichever engine is marked **DEFAULT**, and automatically fails over to any other configured AI provider if the primary returns an error or quota limit:
 
 | Provider | How to Configure |
 | --- | --- |
 | **Builder AI Engine (Gemini)** | Powered by server-side `GEMINI_API_KEY`. Click **Set default** to switch back anytime. |
-| **Custom LLM** | Connect any OpenAI-compatible `/v1/chat/completions` endpoint. Includes one-click presets for **OpenRouter** (`https://openrouter.ai/api/v1`), **OpenAI** (`https://api.openai.com/v1`), **Groq** (`https://api.groq.com/openai/v1`), and **Ollama** (`http://127.0.0.1:11434/v1`). Supports optional Bearer API key (leave blank when updating to keep the saved key), **Save & test**, and **Set default**. |
-| **Hermes-Agent** | Connects to [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) via its OpenAI-compatible HTTP gateway (`hermes gateway` with `API_SERVER_ENABLED=true`). Defaults to `http://127.0.0.1:8642/v1` and model `hermes-agent`, with optional `API_SERVER_KEY`. |
+| **Custom LLM** | Connect any OpenAI-compatible `/v1/chat/completions` endpoint. Includes one-click presets for **OpenRouter** (`https://openrouter.ai/api/v1`), **OpenAI** (`https://api.openai.com/v1`), **Groq** (`https://api.groq.com/openai/v1`), and **Ollama** (`http://127.0.0.1:11434/v1`). Supports live **Fetch models** discovery from `/v1/models`, optional Bearer API key (leave blank when updating to keep the saved key), **Save & test**, and **Set default**. |
+| **Hermes-Agent** | Connects to [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) via its OpenAI-compatible HTTP gateway (`hermes gateway` with `API_SERVER_ENABLED=true`). Defaults to `http://127.0.0.1:8642/v1` and model `hermes-agent`, with live **Fetch models** discovery and optional `API_SERVER_KEY`. |
 
 ### Image Generation
 
@@ -289,6 +305,7 @@ All routes are served under the same Express host (default `http://127.0.0.1:300
 | `GET` | `/api/bootstrap` | Initial app state (runs, websites, connections, settings) |
 | `GET` / `POST` | `/api/model` | Read or update default Gemini model |
 | `POST` | `/api/settings` | Update theme, palette, layout, or UI language |
+| `GET` | `/api/health` | Health check (`ok`, `status`, `uptimeSeconds`, `activeAiProvider`, `version`) |
 | `GET` | `/api/update` | Check version status |
 
 ### Connections
@@ -296,8 +313,8 @@ All routes are served under the same Express host (default `http://127.0.0.1:300
 | --- | --- | --- |
 | `GET` | `/api/connections` | List all connections with status & `meta.isDefault` flags (no secrets returned) |
 | `POST` | `/api/ai-provider/default` | Switch active AI provider (`gemini`, `llm`, `hermes`) |
-| `POST` | `/api/llm/config` · `/api/llm/test` | Save/clear or test Custom LLM endpoint |
-| `POST` | `/api/hermes/config` · `/api/hermes/test` | Save/clear or test Hermes-Agent gateway |
+| `POST` | `/api/llm/config` · `/api/llm/test` · `/api/llm/models` | Save/clear, test, or fetch live `/v1/models` from Custom LLM endpoint |
+| `POST` | `/api/hermes/config` · `/api/hermes/test` · `/api/hermes/models` | Save/clear, test, or fetch live `/v1/models` from Hermes-Agent gateway |
 | `POST` | `/api/google-flow/check` · `/api/google-flow/toggle` | Detect/validate `gflow-cli` binary or toggle enabled state |
 | `POST` | `/api/stitch/config` · `/api/stitch/test` · `/api/stitch/default` | Verify & save Google Stitch MCP key/project/model, test connection, or toggle default |
 | `POST` | `/api/image-provider/default` | Switch default image provider (`google-flow`, `higgsfield`) |
@@ -370,7 +387,8 @@ All routes are served under the same Express host (default `http://127.0.0.1:300
 ## Storage & Security Notes
 
 - **Secrets stay on the server**: API keys and tokens entered in **Connections** are written to `data/keys.json` with restrictive file permissions (`0o600`). They are redacted in error messages (`sk-...` patterns masked) and never returned in API payloads.
-- **Before pushing to GitHub**: Make sure your `.gitignore` excludes `data/keys.json` (and any private `data/` contents you don't want committed). The default `.gitignore` covers `node_modules/`, `dist/`, and `.env*` — add `data/keys.json` or `data/` before running `git add .` on a configured instance.
+- **Git & Docker protection**: `.gitignore` and `.dockerignore` exclude `data/keys.json`, runtime `data/` folders (`runs/`, `builds/`, `sites/`, `uploads/`, `clients/`, `cache/`, `trash/`), and `.env*` files so private credentials are never committed or baked into container images.
+- **SerpAPI caching**: Image search and Google Maps client discovery results are cached locally in `data/cache/` for 24 hours to save API credits and make repeat searches instant.
 - **URL & binary validation**: Custom LLM / Hermes-Agent base URLs are validated to require `http://` or `https://`, and `gflow-cli` paths are validated and executed via `execFile` rather than a shell.
 
 ---

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, Plug, ExternalLink, Sparkles, Star, ArrowUpDown, X, Mail, Copy } from 'lucide-react';
+import { Search, Plug, ExternalLink, Sparkles, Star, ArrowUpDown, X, Mail, Copy, Download } from 'lucide-react';
 import businessTypes from '../data/businessTypes.json';
 import { api, relTime, safeExternalUrl } from '../lib/api';
 import type { ClientMissionState, ClientPipelineStage, ClientRecord, ConnectionItem, WebsiteBuild } from '../types';
@@ -84,6 +84,71 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
     else list.sort((a, b) => a.name.localeCompare(b.name));
     return list;
   }, [clients, sortBy, stageFilter]);
+
+  const exportClientsCsv = () => {
+    if (sortedClients.length === 0) return;
+    const csvCell = (val: unknown): string => {
+      let s = String(val ?? '');
+      // Neutralize spreadsheet formula injection
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+      if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+      return s;
+    };
+    const headers = [
+      'Business',
+      'Type',
+      'City',
+      'Country',
+      'Rating',
+      'Reviews',
+      'Opportunity',
+      'Stage',
+      'Phone',
+      'Email',
+      'Website',
+      'Saved Emails',
+      'Preview Link',
+    ];
+    const rows = sortedClients.map((c) => {
+      const stage: ClientPipelineStage = c.pipelineStage || (c.runId ? 'designed' : 'new');
+      const matchedBuild = c.buildId
+        ? websites.find((w) => w.id === c.buildId)
+        : c.runId
+          ? websites.find((w) => w.runId === c.runId && w.status === 'ready')
+          : undefined;
+      const previewLink = matchedBuild?.previewUrl
+        ? new URL(matchedBuild.previewUrl, window.location.origin).href
+        : '';
+      return [
+        c.name,
+        c.businessType,
+        c.city,
+        c.country,
+        c.rating ?? '',
+        c.reviews ?? '',
+        c.opportunity,
+        stage,
+        c.phone || '',
+        c.email || '',
+        c.website || '',
+        c.savedEmails?.length || 0,
+        previewLink,
+      ]
+        .map(csvCell)
+        .join(',');
+    });
+    const csv = [headers.join(','), ...rows].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `website-builder-os-clients-${stageFilter}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    onNotify(`Exported ${sortedClients.length} client${sortedClients.length === 1 ? '' : 's'} to CSV`);
+  };
 
   return (
     <div style={{ maxWidth: 1180, margin: '0 auto', padding: '24px 20px 80px' }}>
@@ -294,14 +359,26 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            className="btn-ghost"
-            style={{ fontSize: 12, padding: '5px 10px' }}
-            onClick={() => setSortBy((s) => (s === 'opportunity' ? 'rating' : s === 'rating' ? 'name' : 'opportunity'))}
-          >
-            <ArrowUpDown size={13} /> Sort: {sortBy}
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <button
+              type="button"
+              className="btn-ghost"
+              style={{ fontSize: 12, padding: '5px 10px' }}
+              disabled={sortedClients.length === 0}
+              onClick={exportClientsCsv}
+              title="Export filtered clients as CSV"
+            >
+              <Download size={13} /> Export CSV
+            </button>
+            <button
+              type="button"
+              className="btn-ghost"
+              style={{ fontSize: 12, padding: '5px 10px' }}
+              onClick={() => setSortBy((s) => (s === 'opportunity' ? 'rating' : s === 'rating' ? 'name' : 'opportunity'))}
+            >
+              <ArrowUpDown size={13} /> Sort: {sortBy}
+            </button>
+          </div>
         </div>
 
         {sortedClients.length === 0 ? (

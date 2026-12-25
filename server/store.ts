@@ -21,6 +21,7 @@ export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 export const TRASH_DIR = path.join(DATA_DIR, 'trash');
 export const TRASH_RUNS_DIR = path.join(TRASH_DIR, 'runs');
 export const TRASH_SITES_DIR = path.join(TRASH_DIR, 'sites');
+export const CACHE_DIR = path.join(DATA_DIR, 'cache');
 
 export const KEYS_FILE = path.join(DATA_DIR, 'keys.json');
 export const SAVED_FILE = path.join(DATA_DIR, 'saved-designs.json');
@@ -62,9 +63,46 @@ export function ensureDirs(): void {
     TRASH_RUNS_DIR,
     TRASH_SITES_DIR,
     BUILDS_DIR,
+    CACHE_DIR,
   ].forEach((dir) => {
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   });
+}
+
+const DEFAULT_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+export function readSerpCache<T>(cacheKey: string, ttlMs = DEFAULT_CACHE_TTL_MS): T | null {
+  try {
+    ensureDirs();
+    const hash = crypto.createHash('sha256').update(cacheKey).digest('hex');
+    const p = resolveSafe(CACHE_DIR, `${hash}.json`);
+    if (!p || !fs.existsSync(p)) return null;
+    const entry = JSON.parse(fs.readFileSync(p, 'utf8')) as { savedAt?: number; data?: T };
+    if (!entry || typeof entry.savedAt !== 'number') return null;
+    if (Date.now() - entry.savedAt > ttlMs) {
+      try {
+        fs.unlinkSync(p);
+      } catch {
+        // ignore stale unlink error
+      }
+      return null;
+    }
+    return entry.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeSerpCache(cacheKey: string, data: unknown): void {
+  try {
+    ensureDirs();
+    const hash = crypto.createHash('sha256').update(cacheKey).digest('hex');
+    const p = resolveSafe(CACHE_DIR, `${hash}.json`);
+    if (!p) return;
+    writeJsonAtomic(p, { savedAt: Date.now(), data });
+  } catch {
+    // non-fatal cache write error
+  }
 }
 
 export function writeJsonAtomic(filePath: string, data: unknown, mode?: number): void {
