@@ -124,6 +124,20 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ provider }),
     }),
+  saveStitchConfig: (payload: { apiKey?: string; projectId?: string; modelId?: string; useByDefault?: boolean; clear?: boolean }) =>
+    req<{ ok: boolean; verified?: { ok: boolean; projectCount: number; message: string }; connections: ConnectionItem[] }>('/api/stitch/config', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  testStitch: () =>
+    req<{ ok: boolean; verified: { ok: boolean; projectCount: number; message: string }; connections: ConnectionItem[] }>('/api/stitch/test', {
+      method: 'POST',
+    }),
+  setStitchDefault: (enabled: boolean) =>
+    req<{ ok: boolean; connections: ConnectionItem[] }>('/api/stitch/default', {
+      method: 'POST',
+      body: JSON.stringify({ enabled }),
+    }),
   saveC21Key: (key: string) =>
     req<{ ok: boolean; connections: ConnectionItem[] }>('/api/components/key', { method: 'POST', body: JSON.stringify({ key }) }),
   toggleMobbin: (connected: boolean) =>

@@ -136,6 +136,10 @@ export interface WebsiteBuild {
   sources?: SourceKey[];
   ownPhotos?: string[];
   generatedImages?: string[];
+  usedStitch?: boolean;
+  stitchProjectId?: string;
+  stitchScreenId?: string;
+  stitchScreenshotUrl?: string;
 }
 
 export interface Run {

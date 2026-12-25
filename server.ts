@@ -44,6 +44,7 @@ import {
 import { extractBrandKit } from './server/brandKit.ts';
 import { deployToCloudflarePages, slugifyCfProject, verifyCloudflareToken } from './server/cloudflare.ts';
 import { detectGflow, validateGflowBin, type GflowStatus } from './server/gflow.ts';
+import { verifyStitchApiKey } from './server/stitch.ts';
 import { buildZip } from './server/zip.ts';
 import { listCountries, searchTowns } from './server/places.ts';
 import {
@@ -223,6 +224,26 @@ function buildConnections(): ConnectionItem[] {
         installed: Boolean(lastGflowStatus?.installed),
         authenticated: Boolean(lastGflowStatus?.authenticated),
         kind: 'image_provider',
+      },
+    },
+    {
+      id: 'stitch',
+      name: 'Google Stitch',
+      status: keys.stitchApiKey ? 'connected' : 'not_connected',
+      summary: keys.stitchApiKey
+        ? `${keys.useStitchByDefault ? 'Default UI designer. ' : ''}Creates UI screens & HTML via stitch.googleapis.com/mcp.`
+        : 'Generate sharper UI layouts & HTML via Google Stitch before polishing and publishing.',
+      detail: keys.stitchApiKey
+        ? `Model: ${keys.stitchModelId || 'Stitch default'}${keys.stitchProjectId ? ` · Project: ${keys.stitchProjectId}` : ''}`
+        : 'Create an API key at stitch.withgoogle.com → Settings → API Keys.',
+      canConfigure: true,
+      meta: {
+        kind: 'design_engine',
+        hasKey: Boolean(keys.stitchApiKey),
+        projectId: keys.stitchProjectId || '',
+        modelId: keys.stitchModelId || '',
+        isDefault: Boolean(keys.stitchApiKey && keys.useStitchByDefault),
+        url: 'https://stitch.withgoogle.com',
       },
     },
     {
@@ -477,6 +498,65 @@ app.post('/api/cloudflare/config', async (req, res) => {
 app.post('/api/publish-provider/default', (req, res) => {
   const provider = req.body?.provider === 'netlify' ? 'netlify' : 'cloudflare';
   saveKeys({ defaultPublishProvider: provider });
+  res.json({ ok: true, connections: buildConnections() });
+});
+
+app.post('/api/stitch/config', async (req, res) => {
+  if (req.body?.clear) {
+    saveKeys({
+      stitchApiKey: '',
+      stitchProjectId: '',
+      stitchModelId: '',
+      useStitchByDefault: false,
+    });
+    res.json({ ok: true, connections: buildConnections() });
+    return;
+  }
+
+  const cur = getKeys();
+  const apiKey = typeof req.body?.apiKey === 'string' && req.body.apiKey.trim() ? req.body.apiKey.trim() : cur.stitchApiKey || '';
+  const projectId = typeof req.body?.projectId === 'string' ? req.body.projectId.trim() : cur.stitchProjectId || '';
+  const modelId = typeof req.body?.modelId === 'string' ? req.body.modelId.trim() : cur.stitchModelId || '';
+  if (!apiKey) {
+    res.status(400).json({ error: 'Google Stitch API key is required.' });
+    return;
+  }
+
+  try {
+    const verified = await verifyStitchApiKey(apiKey);
+    saveKeys({
+      stitchApiKey: apiKey,
+      stitchProjectId: projectId.replace(/^projects\//i, ''),
+      stitchModelId: modelId,
+      ...(typeof req.body?.useByDefault === 'boolean' ? { useStitchByDefault: req.body.useByDefault } : {}),
+    });
+    res.json({ ok: true, verified, connections: buildConnections() });
+  } catch (err) {
+    res.status(400).json({ error: sanitizeError(err) });
+  }
+});
+
+app.post('/api/stitch/test', async (_req, res) => {
+  const apiKey = getKeys().stitchApiKey;
+  if (!apiKey) {
+    res.status(400).json({ error: 'No Google Stitch API key saved yet.' });
+    return;
+  }
+  try {
+    const verified = await verifyStitchApiKey(apiKey);
+    res.json({ ok: true, verified, connections: buildConnections() });
+  } catch (err) {
+    res.status(400).json({ error: sanitizeError(err) });
+  }
+});
+
+app.post('/api/stitch/default', (req, res) => {
+  const enabled = Boolean(req.body?.enabled);
+  if (enabled && !getKeys().stitchApiKey) {
+    res.status(400).json({ error: 'Connect Google Stitch first before setting it as default.' });
+    return;
+  }
+  saveKeys({ useStitchByDefault: enabled });
   res.json({ ok: true, connections: buildConnections() });
 });
 

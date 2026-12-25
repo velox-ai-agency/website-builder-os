@@ -114,6 +114,10 @@ export interface StoredKeys {
   cloudflareToken?: string;
   cloudflareProject?: string;
   defaultPublishProvider?: 'cloudflare' | 'netlify';
+  stitchApiKey?: string;
+  stitchProjectId?: string;
+  stitchModelId?: string;
+  useStitchByDefault?: boolean;
 }
 
 export function getKeys(): StoredKeys {

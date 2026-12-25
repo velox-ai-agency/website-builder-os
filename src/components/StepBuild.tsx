@@ -14,6 +14,7 @@ interface StepBuildProps {
     c21: boolean;
     ownPhotos: string[];
     source: 'picks' | 'research';
+    useStitch?: boolean;
   }) => Promise<void>;
   onUploadPhoto: (dataUrl: string, name: string) => Promise<string>;
   onNotify: (msg: string, error?: boolean) => void;
@@ -38,6 +39,9 @@ export const StepBuild: React.FC<StepBuildProps> = ({
   const providerName = defaultProvider?.id === 'higgsfield' ? 'Higgsfield' : 'Google Flow';
   const flowUrl = String(connections.find((c) => c.id === 'google-flow')?.meta?.url || 'https://github.com/ffroliva/gflow-cli');
 
+  const stitchConn = connections.find((c) => c.id === 'stitch');
+  const stitchConnected = stitchConn?.status === 'connected';
+  const [useStitch, setUseStitch] = useState<boolean>(Boolean(stitchConnected && stitchConn?.meta?.isDefault));
   const [style, setStyle] = useState<BuildStyle>(run.buildDefaults?.style || 'match');
   const [photos, setPhotos] = useState<PhotoMode>(run.buildDefaults?.photos || 'ai');
   const [c21, setC21] = useState<boolean>(Boolean(run.buildDefaults?.c21));
@@ -79,7 +83,7 @@ export const StepBuild: React.FC<StepBuildProps> = ({
   const launch = async () => {
     setBuilding(true);
     try {
-      await onStartBuild({ style, photos, lang, extraLangs, notes, c21, ownPhotos, source });
+      await onStartBuild({ style, photos, lang, extraLangs, notes, c21, ownPhotos, source, useStitch: stitchConnected ? useStitch : false });
     } finally {
       setBuilding(false);
     }
@@ -271,6 +275,24 @@ export const StepBuild: React.FC<StepBuildProps> = ({
           <input type="checkbox" checked={c21} onChange={(e) => setC21(e.target.checked)} />
           <Sparkles size={14} color="var(--accent)" /> Include rich interactive UI components
         </label>
+        {stitchConnected && (
+          <label
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '10px 14px',
+              borderRadius: 12,
+              border: useStitch ? '1.5px solid var(--accent)' : '1px solid var(--line)',
+              background: useStitch ? 'color-mix(in srgb, var(--accent) 9%, var(--surface))' : 'var(--raised)',
+              fontSize: 13,
+              cursor: 'pointer',
+            }}
+          >
+            <input type="checkbox" checked={useStitch} onChange={(e) => setUseStitch(e.target.checked)} />
+            <Sparkles size={14} color="var(--accent)" /> Design with Google Stitch
+          </label>
+        )}
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 12px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--raised)', fontSize: 12.5 }}>
           <span style={{ color: 'var(--muted)' }}>Source:</span>
           <button

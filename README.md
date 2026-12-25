@@ -217,6 +217,7 @@ Website Builder OS routes all text and JSON AI tasks (scouting helpers, clarifyi
 | Provider | How to Configure |
 | --- | --- |
 | **Google Flow (`gflow-cli`)** *(Default)* | Integrates with [ffroliva/gflow-cli](https://github.com/ffroliva/gflow-cli) via safe `execFile` calls (no shell interpolation). Click **Check CLI** or set a custom binary path under **Path**. When `gflow` is not installed in the host environment (e.g. a minimal container), Website Builder OS saves `FLOW_PROMPTS.json` and runnable `gflow image t2i` CLI commands inside each build's Story View. |
+| **Google Stitch** | Connects to the remote MCP endpoint (`https://stitch.googleapis.com/mcp`) using an API key from [stitch.withgoogle.com](https://stitch.withgoogle.com) (*Settings → API Keys*). Generates UI screens & HTML directly in the **Build** step (optionally by default), with automatic fallback to your active AI engine for polishing or errors. |
 | **Higgsfield** | Optional API key connection. Can be switched to default once connected. |
 
 ### Search & Discovery
@@ -261,6 +262,7 @@ All routes are served under the same Express host (default `http://127.0.0.1:300
 | `POST` | `/api/llm/config` · `/api/llm/test` | Save/clear or test Custom LLM endpoint |
 | `POST` | `/api/hermes/config` · `/api/hermes/test` | Save/clear or test Hermes-Agent gateway |
 | `POST` | `/api/google-flow/check` · `/api/google-flow/toggle` | Detect/validate `gflow-cli` binary or toggle enabled state |
+| `POST` | `/api/stitch/config` · `/api/stitch/test` · `/api/stitch/default` | Verify & save Google Stitch MCP key/project/model, test connection, or toggle default |
 | `POST` | `/api/image-provider/default` | Switch default image provider (`google-flow`, `higgsfield`) |
 | `POST` | `/api/cloudflare/config` | Verify & save (or clear) Cloudflare Pages credentials |
 | `POST` | `/api/netlify/key` | Save or clear Netlify access token |

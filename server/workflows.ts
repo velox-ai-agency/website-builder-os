@@ -24,6 +24,7 @@ import {
 import { askJson, askText, hasGeminiKey, sanitizeError, stripHtmlFence } from './ai.ts';
 import { saveSpecimenSvg, generateSpecimenSvg } from './svgCards.ts';
 import { buildGflowCommand, runGflowImage } from './gflow.ts';
+import { generateWithStitch } from './stitch.ts';
 import type {
   Run,
   Find,
@@ -780,6 +781,7 @@ export interface BuildOptions {
   clientCity?: string;
   clientId?: string;
   source?: 'picks' | 'research';
+  useStitch?: boolean;
 }
 
 export function startBuildRun(runId: string, opts: BuildOptions = {}): WebsiteBuild | null {
@@ -1063,7 +1065,6 @@ ${opts.mode === 'repurpose' && opts.clientName ? `Repurposing design for client:
           }
         }
 
-        pushAct('Building complete responsive HTML, CSS & JS website', 'step');
         const photoClause = photoList.length
           ? `Embed these uploaded local image paths cleanly in hero/gallery/about sections: ${photoList.join(', ')}.`
           : generatedUrls.length > 0
@@ -1088,7 +1089,91 @@ ${opts.mode === 'repurpose' && opts.clientName ? `Repurposing design for client:
                   ? `Adapt the entire site copy, brand name, contact details, and local identity for "${opts.clientName}"${opts.clientCity ? ` in ${opts.clientCity}` : ''}.`
                   : '';
 
-        sitePrompt = `Build a complete, stunning, self-contained, production-grade responsive website as a SINGLE HTML document (with embedded <style> and <script>).
+        const stitchKeys = getKeys();
+        const shouldUseStitch =
+          Boolean(stitchKeys.stitchApiKey) &&
+          !existingHtml &&
+          (opts.useStitch === true || (opts.useStitch !== false && Boolean(stitchKeys.useStitchByDefault)));
+
+        let stitchHtml = '';
+        if (shouldUseStitch && stitchKeys.stitchApiKey) {
+          pushAct('Designing layout with Google Stitch', 'step');
+          try {
+            const stitchPrompt = `Design a modern, responsive, production-ready website screen for "${current.name}" (${run.type}).
+
+Project brief:
+${(run.briefText || run.brief).slice(0, 1400)}
+
+Visual direction (follow strictly):
+${direction.slice(0, 1200)}
+
+Language: ${current.lang}
+${opts.notes ? `Additional requests: ${opts.notes}` : ''}
+Include a sticky header, hero section, value/features section, social proof/testimonials, interactive contact or booking section, and crisp footer. Avoid generic AI clichés.`;
+
+            const stitchResult = await generateWithStitch({
+              apiKey: stitchKeys.stitchApiKey,
+              projectId: stitchKeys.stitchProjectId,
+              title: current.name,
+              prompt: stitchPrompt,
+              deviceType: 'DESKTOP',
+              modelId: stitchKeys.stitchModelId,
+            });
+            if (ctrl.stopped) return;
+
+            stitchHtml = stitchResult.html;
+            fs.writeFileSync(path.join(siteDir, 'stitch-raw.html'), stitchHtml, 'utf8');
+
+            const bi = getBuild(buildId);
+            if (bi) {
+              bi.usedStitch = true;
+              bi.stitchProjectId = stitchResult.projectId;
+              bi.stitchScreenId = stitchResult.screenId;
+              if (stitchResult.screenshotBuffer) {
+                const ext = (stitchResult.screenshotMime || '').includes('jpeg') ? 'jpg' : 'png';
+                const shotFile = `stitch-screen.${ext}`;
+                fs.writeFileSync(path.join(siteDir, shotFile), stitchResult.screenshotBuffer);
+                bi.stitchScreenshotUrl = `/concepts/${lead}/v${ver}/${shotFile}`;
+              }
+              saveBuild(bi);
+            }
+            pushAct(`Google Stitch screen created (project ${stitchResult.projectId})`, 'done');
+          } catch (stitchErr) {
+            pushAct(`Google Stitch skipped (${sanitizeError(stitchErr)}) — continuing with active AI engine`, 'warn');
+          }
+        }
+
+        if (stitchHtml) {
+          pushAct('Polishing Google Stitch HTML for live interactions & copy', 'step');
+          sitePrompt = `Take this Google Stitch generated HTML design and polish it into a complete, self-contained, production-ready single HTML document.
+
+Keep the visual design, layout, colors, and typography faithful to Stitch, while ensuring:
+- Working sticky header and mobile menu toggle
+- Interactive contact/booking/action form with clean inline confirmation state (NO alert())
+- ${photoClause}
+- ${langClause}
+- No em-dashes (—) or cliché AI filler words
+- Return ONLY raw HTML starting with <!doctype html> and ending with </html>.
+
+Google Stitch HTML:
+${stitchHtml.slice(0, 26000)}`;
+          try {
+            const polished = await askText(sitePrompt, {
+              model: settings.model,
+              systemInstruction:
+                'Polish the provided Google Stitch HTML cleanly without losing its visual design. Output strictly raw HTML starting with <!doctype html>. No markdown fences.',
+            });
+            if (ctrl.stopped) return;
+            const candidate = stripHtmlFence(polished);
+            html = candidate.toLowerCase().includes('<html') || candidate.toLowerCase().includes('<body') ? candidate : stitchHtml;
+          } catch (polishErr) {
+            pushAct(`Using raw Google Stitch HTML directly (${sanitizeError(polishErr)})`, 'warn');
+            html = stitchHtml;
+          }
+          fs.writeFileSync(htmlPath, html, 'utf8');
+        } else {
+          pushAct('Building complete responsive HTML, CSS & JS website', 'step');
+          sitePrompt = `Build a complete, stunning, self-contained, production-grade responsive website as a SINGLE HTML document (with embedded <style> and <script>).
 
 Project: ${current.name} (${run.type})
 Brief:
@@ -1108,18 +1193,19 @@ Requirements:
 ${opts.notes && opts.mode !== 'changes' ? `Additional requests: ${opts.notes}` : ''}
 ${existingHtml ? `\nBase HTML to revise:\n${existingHtml}` : ''}`;
 
-        const rawHtml = await askText(sitePrompt, {
-          model: settings.model,
-          systemInstruction:
-            'You are an award-winning web designer and front-end engineer. Output strictly a single complete HTML document starting with <!doctype html> with exquisite typography, spacing, responsiveness, and subtle interactions. No markdown fences or commentary.',
-        });
-        if (ctrl.stopped) return;
+          const rawHtml = await askText(sitePrompt, {
+            model: settings.model,
+            systemInstruction:
+              'You are an award-winning web designer and front-end engineer. Output strictly a single complete HTML document starting with <!doctype html> with exquisite typography, spacing, responsiveness, and subtle interactions. No markdown fences or commentary.',
+          });
+          if (ctrl.stopped) return;
 
-        html = stripHtmlFence(rawHtml);
-        if (!html.toLowerCase().includes('<html') && !html.toLowerCase().includes('<body')) {
-          throw new Error('Generated output did not contain a valid HTML document.');
+          html = stripHtmlFence(rawHtml);
+          if (!html.toLowerCase().includes('<html') && !html.toLowerCase().includes('<body')) {
+            throw new Error('Generated output did not contain a valid HTML document.');
+          }
+          fs.writeFileSync(htmlPath, html, 'utf8');
         }
-        fs.writeFileSync(htmlPath, html, 'utf8');
       }
 
       if (!fs.existsSync(coverPath)) {
