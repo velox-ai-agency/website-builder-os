@@ -1,0 +1,600 @@
+{
+  "id": "run-my2ebgtw-3d7e79",
+  "kind": "run",
+  "title": "Modern coffee roastery website",
+  "deletedAt": "2026-12-25T02:53:16.606Z",
+  "expiresAt": "2027-01-24T02:53:16.606Z",
+  "meta": "business · 24 references",
+  "data": {
+    "id": "run-my2ebgtw-3d7e79",
+    "name": "Modern coffee roastery website",
+    "brief": "Modern coffee roastery website",
+    "type": "business",
+    "sources": [
+      "pinterest",
+      "research"
+    ],
+    "words": "",
+    "researchMode": "both",
+    "picker": "ask",
+    "freeRun": false,
+    "status": "ready",
+    "stage": 3,
+    "startedAt": "2026-12-25T02:53:11.540Z",
+    "updatedAt": "2026-12-25T02:53:16.431Z",
+    "scouts": [
+      {
+        "id": "sc-1",
+        "source": "pinterest",
+        "label": "Hero & Layout",
+        "angle": "Strong opening composition and rhythm",
+        "query": "Modern coffee roastery website business website design",
+        "status": "done",
+        "found": 2,
+        "picks": 2,
+        "thumbs": [
+          "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSVPgYBWDu3LQn0PCDSHz82yiFxk9q9ytW7oa_bvPd-JA&s=10",
+          "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTBF1Rbk09M_-D-ZMvP0xgBKHgS7wYKjQmtTvxCTdvrFA&s"
+        ]
+      },
+      {
+        "id": "sc-2",
+        "source": "research",
+        "label": "Editorial Type",
+        "angle": "Distinctive serif and sans pairings",
+        "query": "Modern coffee roastery website business website design",
+        "status": "done",
+        "found": 2,
+        "picks": 2,
+        "thumbs": [
+          "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQoVStVJE8lMYZ_CvPBlM-bFBbWwAhT-KHx_X8DsuhlxQ&s=10",
+          "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRiPc7247pzko384sVdl2hRscJPcRAEFZIezX_tfZTbkQ&s=10"
+        ]
+      },
+      {
+        "id": "sc-3",
+        "source": "pinterest",
+        "label": "Proof & Trust",
+        "angle": "Credibility sections and real voices",
+        "query": "Modern coffee roastery website business website design",
+        "status": "done",
+        "found": 2,
+        "picks": 1,
+        "thumbs": [
+          "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTkXorSrD3YkcU2BmBdTxE6-C_6UuUUj6PkujiNTn7veQ&s=10",
+          "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT5ARTXGHZhH5ATd9SYUW1gi6cNBLEVhLyW0CPPWiwz1Q&s=10"
+        ]
+      },
+      {
+        "id": "sc-4",
+        "source": "research",
+        "label": "Offer & Action",
+        "angle": "Clear calls to action and structure",
+        "query": "Modern coffee roastery website business website design",
+        "status": "done",
+        "found": 2,
+        "picks": 0,
+        "thumbs": [
+          "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQrgPvRkUWunKzIJmh-D5TfruWUbOCu40FlRmOOFpAaiw&s=10",
+          "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlqMWgpIawX1cPBMKfCNSYeeiKHpIv4Pp9KvVssngJ5w&s=10"
+        ]
+      },
+      {
+        "id": "sc-5",
+        "source": "pinterest",
+        "label": "Colour & Craft",
+        "angle": "Restrained palettes and spacing",
+        "query": "Modern coffee roastery website business website design",
+        "status": "done",
+        "found": 2,
+        "picks": 0,
+        "thumbs": [
+          "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTZXhvoJoUUWVIiYlK_cxx7RQYhaaw2ZtwSQvqq-6Kyfg&s=10",
+          "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRFFcBzoO0IBFvmdDPmy0NVwClAVS5Vc9piriCVjBmqQ&s=10"
+        ]
+      },
+      {
+        "id": "sc-6",
+        "source": "research",
+        "label": "Atmosphere",
+        "angle": "Overall brand mood and polish",
+        "query": "Modern coffee roastery website business website design",
+        "status": "done",
+        "found": 2,
+        "picks": 0,
+        "thumbs": [
+          "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-ApbpX4LDw3s7Z0werUNxEtI1GNLCLFqLGMTcDY9UaQ&s=10",
+          "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrYtGyEhcHTOwESTehgUox07aTCkBjGa6utQC2eoB2Xw&s=10"
+        ]
+      }
+    ],
+    "finds": [
+      {
+        "id": "find-my2ebklo-81c164",
+        "title": "Coffee Roasting Website Templates | ThemeForest",
+        "domain": "themeforest.net",
+        "url": "https://themeforest.net/search/coffee%20roasting?srsltid=AY6E9622zJlVsemsdQOCMJALVgnCoO2OV92he51Mu7fgFn4Bds5S2j55",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSVPgYBWDu3LQn0PCDSHz82yiFxk9q9ytW7oa_bvPd-JA&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSVPgYBWDu3LQn0PCDSHz82yiFxk9q9ytW7oa_bvPd-JA&s=10",
+        "source": "pinterest",
+        "scout": "Hero & Layout",
+        "section": "hero",
+        "take": "Hero & Layout reference sourced from themeforest.net via SerpAPI.",
+        "special": "Real design result from ThemeForest",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 97,
+        "match": true
+      },
+      {
+        "id": "find-my2ebklo-74e393",
+        "title": "Coffee Website Templates - Wrapmarket",
+        "domain": "wrapmarket.com",
+        "url": "https://wrapmarket.com/web-templates/coffee",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTBF1Rbk09M_-D-ZMvP0xgBKHgS7wYKjQmtTvxCTdvrFA&s",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTBF1Rbk09M_-D-ZMvP0xgBKHgS7wYKjQmtTvxCTdvrFA&s",
+        "source": "pinterest",
+        "scout": "Hero & Layout",
+        "section": "feel",
+        "take": "Hero & Layout reference sourced from wrapmarket.com via SerpAPI.",
+        "special": "Real design result from Wrapmarket",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 96,
+        "match": true
+      },
+      {
+        "id": "find-my2ebklo-d2514b",
+        "title": "20 Most Inspirational Coffee Websites Ever | by Premiumuikits | Muzli - ",
+        "domain": "medium.muz.li",
+        "url": "https://medium.muz.li/20-most-inspirational-coffee-designs-ever-cd1be19e9ab9",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQoVStVJE8lMYZ_CvPBlM-bFBbWwAhT-KHx_X8DsuhlxQ&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQoVStVJE8lMYZ_CvPBlM-bFBbWwAhT-KHx_X8DsuhlxQ&s=10",
+        "source": "pinterest",
+        "scout": "Editorial Type",
+        "section": "feel",
+        "take": "Editorial Type reference sourced from medium.muz.li via SerpAPI.",
+        "special": "Real design result from Muzli - Design Inspiration",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 95,
+        "match": true
+      },
+      {
+        "id": "find-my2ebklo-832359",
+        "title": "Cafe Website Design Examples To Check Out",
+        "domain": "muffingroup.com",
+        "url": "https://muffingroup.com/blog/cafe-websites/",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRiPc7247pzko384sVdl2hRscJPcRAEFZIezX_tfZTbkQ&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRiPc7247pzko384sVdl2hRscJPcRAEFZIezX_tfZTbkQ&s=10",
+        "source": "pinterest",
+        "scout": "Editorial Type",
+        "section": "proof",
+        "take": "Editorial Type reference sourced from muffingroup.com via SerpAPI.",
+        "special": "Real design result from Muffin Group",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 94,
+        "match": true
+      },
+      {
+        "id": "find-my2ebklp-17aaaa",
+        "title": "Bonnie Katz Design — Web + Graphic Design",
+        "domain": "bonniekatzdesign.com",
+        "url": "https://bonniekatzdesign.com/web/mystic-coffee-roaster.php",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTkXorSrD3YkcU2BmBdTxE6-C_6UuUUj6PkujiNTn7veQ&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTkXorSrD3YkcU2BmBdTxE6-C_6UuUUj6PkujiNTn7veQ&s=10",
+        "source": "pinterest",
+        "scout": "Proof & Trust",
+        "section": "proof",
+        "take": "Proof & Trust reference sourced from bonniekatzdesign.com via SerpAPI.",
+        "special": "Real design result from Bonnie Katz Design — Web + Graphic Design",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 93,
+        "match": true
+      },
+      {
+        "id": "find-my2ebklp-d14fd0",
+        "title": "Coffee Shop Website Examples and Design Ideas | We.Inc",
+        "domain": "we.inc",
+        "url": "https://we.inc/website-examples/coffee-shops",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT5ARTXGHZhH5ATd9SYUW1gi6cNBLEVhLyW0CPPWiwz1Q&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT5ARTXGHZhH5ATd9SYUW1gi6cNBLEVhLyW0CPPWiwz1Q&s=10",
+        "source": "pinterest",
+        "scout": "Proof & Trust",
+        "section": "offer",
+        "take": "Proof & Trust reference sourced from we.inc via SerpAPI.",
+        "special": "Real design result from We.Inc",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 92
+      },
+      {
+        "id": "find-my2ebklp-3e80e9",
+        "title": "24 Free Coffee Shop Website Templates | Zarla",
+        "domain": "zarla.com",
+        "url": "https://www.zarla.com/templates/cafe",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQrgPvRkUWunKzIJmh-D5TfruWUbOCu40FlRmOOFpAaiw&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQrgPvRkUWunKzIJmh-D5TfruWUbOCu40FlRmOOFpAaiw&s=10",
+        "source": "pinterest",
+        "scout": "Offer & Action",
+        "section": "offer",
+        "take": "Offer & Action reference sourced from zarla.com via SerpAPI.",
+        "special": "Real design result from Zarla",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 91
+      },
+      {
+        "id": "find-my2ebklp-b2fbf7",
+        "title": "Coffee Shop E-commerce Website Design by Nixtio on Dribbble",
+        "domain": "dribbble.com",
+        "url": "https://dribbble.com/shots/27805801-Coffee-Shop-E-commerce-Website-Design",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlqMWgpIawX1cPBMKfCNSYeeiKHpIv4Pp9KvVssngJ5w&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlqMWgpIawX1cPBMKfCNSYeeiKHpIv4Pp9KvVssngJ5w&s=10",
+        "source": "pinterest",
+        "scout": "Offer & Action",
+        "section": "action",
+        "take": "Offer & Action reference sourced from dribbble.com via SerpAPI.",
+        "special": "Real design result from Dribbble",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 90
+      },
+      {
+        "id": "find-my2ebklq-800202",
+        "title": "Novak: A Boutique Coffee Shop Website Template | StorySite",
+        "domain": "storysite.co",
+        "url": "https://www.storysite.co/storybrand-website-templates/p/novak-template",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTZXhvoJoUUWVIiYlK_cxx7RQYhaaw2ZtwSQvqq-6Kyfg&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTZXhvoJoUUWVIiYlK_cxx7RQYhaaw2ZtwSQvqq-6Kyfg&s=10",
+        "source": "pinterest",
+        "scout": "Colour & Craft",
+        "section": "action",
+        "take": "Colour & Craft reference sourced from storysite.co via SerpAPI.",
+        "special": "Real design result from StorySite",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 89
+      },
+      {
+        "id": "find-my2ebklq-7bdc87",
+        "title": "Showcase Of Delicious Coffee Websites — Smashing Magazine",
+        "domain": "smashingmagazine.com",
+        "url": "https://www.smashingmagazine.com/2010/08/showcase-of-delicious-coffee-websites/",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRFFcBzoO0IBFvmdDPmy0NVwClAVS5Vc9piriCVjBmqQ&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRFFcBzoO0IBFvmdDPmy0NVwClAVS5Vc9piriCVjBmqQ&s=10",
+        "source": "pinterest",
+        "scout": "Colour & Craft",
+        "section": "pricing",
+        "take": "Colour & Craft reference sourced from smashingmagazine.com via SerpAPI.",
+        "special": "Real design result from Smashing Magazine",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 88
+      },
+      {
+        "id": "find-my2ebklq-e85e47",
+        "title": "Harbor Coffee",
+        "domain": "store.showit.com",
+        "url": "https://store.showit.com/designs/harbor-coffee/",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-ApbpX4LDw3s7Z0werUNxEtI1GNLCLFqLGMTcDY9UaQ&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-ApbpX4LDw3s7Z0werUNxEtI1GNLCLFqLGMTcDY9UaQ&s=10",
+        "source": "pinterest",
+        "scout": "Atmosphere",
+        "section": "pricing",
+        "take": "Atmosphere reference sourced from store.showit.com via SerpAPI.",
+        "special": "Real design result from Showit Website Templates",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 87
+      },
+      {
+        "id": "find-my2ebklq-abab55",
+        "title": "Roasters",
+        "domain": "webflow.com",
+        "url": "https://webflow.com/templates/html/roasters-coffee-shop-website-template",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrYtGyEhcHTOwESTehgUox07aTCkBjGa6utQC2eoB2Xw&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrYtGyEhcHTOwESTehgUox07aTCkBjGa6utQC2eoB2Xw&s=10",
+        "source": "pinterest",
+        "scout": "Atmosphere",
+        "section": "hero",
+        "take": "Atmosphere reference sourced from webflow.com via SerpAPI.",
+        "special": "Real design result from Webflow",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 86
+      },
+      {
+        "id": "find-my2ebkli-9b511f",
+        "title": "Modern and Clean Squarespace Design For Local Coffee Roasting Company",
+        "domain": "pinterest.com",
+        "url": "https://www.pinterest.com/pin/modern-and-clean-squarespace-design--387591111691204014/",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQBDtEzRB2I1uWuL8b_8OkiAWQhz2luyfwyZKCSSTGQOg&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQBDtEzRB2I1uWuL8b_8OkiAWQhz2luyfwyZKCSSTGQOg&s=10",
+        "source": "pinterest",
+        "scout": "Hero & Layout",
+        "section": "hero",
+        "take": "Hero & Layout reference sourced from pinterest.com via SerpAPI.",
+        "special": "Real design result from Pinterest",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 97,
+        "match": true
+      },
+      {
+        "id": "find-my2ebkli-f4278f",
+        "title": "Coffee websites - 33+ Best Coffee Web Design Ideas 2026 | 99designs",
+        "domain": "99designs.com",
+        "url": "https://99designs.com/inspiration/websites/coffee",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrJXfHR8eg8HFbl34QgW-L--FEfWnLAPDASl9GuTKpnA&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrJXfHR8eg8HFbl34QgW-L--FEfWnLAPDASl9GuTKpnA&s=10",
+        "source": "pinterest",
+        "scout": "Hero & Layout",
+        "section": "feel",
+        "take": "Hero & Layout reference sourced from 99designs.com via SerpAPI.",
+        "special": "Real design result from 99Designs",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 96,
+        "match": true
+      },
+      {
+        "id": "find-my2ebklj-07a299",
+        "title": "Coffee Shop Website Examples for Design Inspiration - Websitevice",
+        "domain": "websitevice.com",
+        "url": "https://websitevice.com/coffee-shop-examples",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlsM91Dq-B0X7IME8GEr_cChcxZJEe0ArJwJO2Dl2lEQ&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlsM91Dq-B0X7IME8GEr_cChcxZJEe0ArJwJO2Dl2lEQ&s=10",
+        "source": "pinterest",
+        "scout": "Editorial Type",
+        "section": "feel",
+        "take": "Editorial Type reference sourced from websitevice.com via SerpAPI.",
+        "special": "Real design result from Website examples for design inspiration",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 95,
+        "match": true
+      },
+      {
+        "id": "find-my2ebklj-8f16e3",
+        "title": "25 Best Coffee Shop Website Design Examples 2026 - Colorlib",
+        "domain": "colorlib.com",
+        "url": "https://colorlib.com/wp/coffee-shop-websites/",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1kBu4QZ17kc43_NyuHuEfhc-0cigv2sbV2tj-3ySmxQ&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1kBu4QZ17kc43_NyuHuEfhc-0cigv2sbV2tj-3ySmxQ&s=10",
+        "source": "pinterest",
+        "scout": "Editorial Type",
+        "section": "proof",
+        "take": "Editorial Type reference sourced from colorlib.com via SerpAPI.",
+        "special": "Real design result from Colorlib",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 94,
+        "match": true
+      },
+      {
+        "id": "find-my2ebklj-1d4371",
+        "title": "The Roastery Club - Coffee Shop & Café Website Design by Orbillo - UI UX",
+        "domain": "dribbble.com",
+        "url": "https://dribbble.com/shots/27678658-The-Roastery-Club-Coffee-Shop-Caf-Website-Design",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ5x2zoqlGt4tE_dupz-4QsYCNdCJZXtVHUdONG4hEezw&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ5x2zoqlGt4tE_dupz-4QsYCNdCJZXtVHUdONG4hEezw&s=10",
+        "source": "pinterest",
+        "scout": "Proof & Trust",
+        "section": "proof",
+        "take": "Proof & Trust reference sourced from dribbble.com via SerpAPI.",
+        "special": "Real design result from Dribbble",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 93,
+        "match": true
+      },
+      {
+        "id": "find-my2ebklj-a9b6f4",
+        "title": "Coffee Shop Website - Etsy",
+        "domain": "etsy.com",
+        "url": "https://www.etsy.com/market/coffee_shop_website",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTahEZgdbZikObtNcyadYeZyRE0fS2_BhTapGSWoP8_kg&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTahEZgdbZikObtNcyadYeZyRE0fS2_BhTapGSWoP8_kg&s=10",
+        "source": "pinterest",
+        "scout": "Proof & Trust",
+        "section": "offer",
+        "take": "Proof & Trust reference sourced from etsy.com via SerpAPI.",
+        "special": "Real design result from Etsy",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 92
+      },
+      {
+        "id": "find-my2ebklk-7071c4",
+        "title": "Calden — Coffee Roas",
+        "domain": "framer.com",
+        "url": "https://www.framer.com/marketplace/templates/calden-coffee-roas/",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTVeiMNuB1bQtg_HYIakpPexsdnTbQ-mAzhUM7JaqO5_g&s",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTVeiMNuB1bQtg_HYIakpPexsdnTbQ-mAzhUM7JaqO5_g&s",
+        "source": "pinterest",
+        "scout": "Offer & Action",
+        "section": "offer",
+        "take": "Offer & Action reference sourced from framer.com via SerpAPI.",
+        "special": "Real design result from Framer",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 91
+      },
+      {
+        "id": "find-my2ebklk-6cf2a4",
+        "title": "10 best coffee website templates and designs | Webflow Inspo",
+        "domain": "webflow.com",
+        "url": "https://webflow.com/list/coffee",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTqAJafR8d3Hg9fOFUjJznq7ZcMDsVHjG2ZgCZhx933mA&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTqAJafR8d3Hg9fOFUjJznq7ZcMDsVHjG2ZgCZhx933mA&s=10",
+        "source": "pinterest",
+        "scout": "Offer & Action",
+        "section": "action",
+        "take": "Offer & Action reference sourced from webflow.com via SerpAPI.",
+        "special": "Real design result from Webflow",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 90
+      },
+      {
+        "id": "find-my2ebklk-7c292b",
+        "title": "30 coffee shop website design examples we love [+ How to make your own]",
+        "domain": "blog.hubspot.com",
+        "url": "https://blog.hubspot.com/website/coffee-shops-websites",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRtDymbTm2zlWgBiLFwCLeMq9TowYPpyO8eBd-mZAX17A&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRtDymbTm2zlWgBiLFwCLeMq9TowYPpyO8eBd-mZAX17A&s=10",
+        "source": "pinterest",
+        "scout": "Colour & Craft",
+        "section": "action",
+        "take": "Colour & Craft reference sourced from blog.hubspot.com via SerpAPI.",
+        "special": "Real design result from HubSpot Blog",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 89
+      },
+      {
+        "id": "find-my2ebkll-93be31",
+        "title": "Browse thousands of Coffee Website images for design inspiration | Dribb",
+        "domain": "dribbble.com",
+        "url": "https://dribbble.com/search/coffee-website",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSR68LBq5124njcZALUZHrIGvZb_p3vmduyaSerD_65rg&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSR68LBq5124njcZALUZHrIGvZb_p3vmduyaSerD_65rg&s=10",
+        "source": "pinterest",
+        "scout": "Colour & Craft",
+        "section": "pricing",
+        "take": "Colour & Craft reference sourced from dribbble.com via SerpAPI.",
+        "special": "Real design result from Dribbble",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 88
+      },
+      {
+        "id": "find-my2ebkll-2533fc",
+        "title": "9 best coffee shop website templates and designs | Webflow Inspo",
+        "domain": "webflow.com",
+        "url": "https://webflow.com/list/coffee-shop",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQR9lhHKdRzBDe2vUlU0rJhJRhckwwd9l0n0hVms1LlHQ&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQR9lhHKdRzBDe2vUlU0rJhJRhckwwd9l0n0hVms1LlHQ&s=10",
+        "source": "pinterest",
+        "scout": "Atmosphere",
+        "section": "pricing",
+        "take": "Atmosphere reference sourced from webflow.com via SerpAPI.",
+        "special": "Real design result from Webflow",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 87
+      },
+      {
+        "id": "find-my2ebkll-63e2b4",
+        "title": "Coffee website Vectors - Download Free High-Quality Vectors | Magnific (",
+        "domain": "magnific.com",
+        "url": "https://www.magnific.com/vectors/coffee-website",
+        "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIeJCjIqZ_7e23wBf3PwRz546uv1TmmQuMQapVSqnJKQ&s=10",
+        "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIeJCjIqZ_7e23wBf3PwRz546uv1TmmQuMQapVSqnJKQ&s=10",
+        "source": "pinterest",
+        "scout": "Atmosphere",
+        "section": "hero",
+        "take": "Atmosphere reference sourced from magnific.com via SerpAPI.",
+        "special": "Real design result from Magnific",
+        "palette": [
+          "#141518",
+          "#F4F1EA",
+          "#FF4F2E"
+        ],
+        "score": 86
+      }
+    ],
+    "judgePicks": [
+      "find-my2ebklo-81c164",
+      "find-my2ebklo-74e393",
+      "find-my2ebklo-d2514b",
+      "find-my2ebklo-832359",
+      "find-my2ebklp-17aaaa"
+    ],
+    "loved": [],
+    "dropped": [],
+    "questions": [],
+    "questionRound": 0,
+    "questionStatus": "idle",
+    "answers": [],
+    "briefText": "",
+    "briefStatus": "idle",
+    "ownUrls": [],
+    "ownShots": [],
+    "rebuild": false,
+    "builds": [],
+    "finishedAt": "2026-12-25T02:53:16.431Z"
+  }
+}

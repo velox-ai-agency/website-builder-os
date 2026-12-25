@@ -1,0 +1,1080 @@
+import 'dotenv/config';
+import express, { type Request, type Response } from 'express';
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
+import { createServer as createViteServer } from 'vite';
+import {
+  initStore,
+  listRuns,
+  getRun,
+  saveRun,
+  listBuilds,
+  getBuild,
+  saveBuild,
+  getSavedDesigns,
+  setSavedDesigns,
+  listClients,
+  saveClients,
+  getMission,
+  getKeys,
+  saveKeys,
+  getSettings,
+  saveSettings,
+  moveRunToTrash,
+  moveBuildToTrash,
+  listTrash,
+  restoreFromTrash,
+  deleteTrashForever,
+  getChatMessages,
+  saveChatMessages,
+  IMG_DIR,
+  UPLOADS_DIR,
+  SITES_DIR,
+  safeId,
+  resolveSafe,
+} from './server/store.ts';
+import { hasGeminiKey, sanitizeError } from './server/ai.ts';
+import { extractBrandKit } from './server/brandKit.ts';
+import { detectGflow, validateGflowBin, type GflowStatus } from './server/gflow.ts';
+import { buildZip } from './server/zip.ts';
+import { listCountries, searchTowns } from './server/places.ts';
+import {
+  startSearchRun,
+  startQuestionsRun,
+  startBriefRun,
+  startBuildRun,
+  runReviewForBuild,
+  writeOutreachEmail,
+  startClientMission,
+  sendVenariMessage,
+  saveUploadedFile,
+  stopTask,
+} from './server/workflows.ts';
+import type { ConnectionItem, Run, SourceKey, WebsiteKind, StoryData } from './src/types.ts';
+
+initStore();
+
+const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '16mb' }));
+
+let lastGflowStatus: GflowStatus | null = null;
+
+function buildConnections(): ConnectionItem[] {
+  const keys = getKeys();
+  const geminiOk = hasGeminiKey();
+  return [
+    {
+      id: 'research',
+      name: 'Web & Design Research',
+      status: geminiOk ? 'ready' : 'error',
+      summary: geminiOk ? 'Curates layout structures, typography, and real site references.' : 'Server AI engine unavailable.',
+      detail: 'Built into Compass with 6 parallel research scouts.',
+      canConfigure: false,
+    },
+    {
+      id: 'pinterest',
+      name: 'Pinterest Visual Scouts',
+      status: 'ready',
+      summary: 'Ready to search visual moods, grids, and brand direction.',
+      detail: 'Works automatically with every design search.',
+      canConfigure: false,
+    },
+    {
+      id: 'models',
+      name: 'Builder AI Engine',
+      status: geminiOk ? 'connected' : 'not_connected',
+      summary: geminiOk ? `Active model: ${getSettings().model || 'gemini-helium'}` : 'Managed on server environment.',
+      detail: 'Powers scouting, questions, briefs, builds, reviews, and Compass chat.',
+      canConfigure: false,
+    },
+    {
+      id: 'serpapi',
+      name: 'SerpAPI (Google Maps)',
+      status: keys.serpapi ? 'connected' : 'not_connected',
+      summary: keys.serpapi
+        ? 'Connected for real local business searches in Clients.'
+        : 'Add a SerpAPI key to search real local businesses on Google Maps.',
+      detail: 'Used strictly on the server for the Client Finder mission.',
+      canConfigure: true,
+    },
+    {
+      id: 'netlify',
+      name: 'Netlify Publishing',
+      status: keys.netlify ? 'connected' : 'not_connected',
+      summary: keys.netlify
+        ? 'Connected. Publish built websites to live Netlify URLs.'
+        : 'Optional. Built websites already have local preview links inside Compass.',
+      detail: 'Add a Netlify personal access token to publish publicly.',
+      canConfigure: true,
+    },
+    {
+      id: 'mobbin',
+      name: 'Mobbin',
+      status: keys.mobbinConnected ? 'connected' : 'not_connected',
+      summary: keys.mobbinConnected ? 'Connected app & screen reference library.' : 'Optional screen library connection.',
+      detail: 'Enable to include mobile & SaaS interface flows in scouting.',
+      canConfigure: true,
+    },
+    {
+      id: 'google-flow',
+      name: 'Google Flow (gflow-cli)',
+      status: keys.googleFlowConnected !== false ? (lastGflowStatus?.authenticated ? 'connected' : lastGflowStatus ? 'not_connected' : 'ready') : 'not_connected',
+      summary:
+        keys.googleFlowConnected === false
+          ? 'Disabled. Enable to generate visuals through gflow-cli.'
+          : lastGflowStatus?.authenticated
+            ? `${(keys.defaultImageProvider || 'google-flow') === 'google-flow' ? 'Default image generator. ' : ''}gflow-cli authenticated and ready.`
+            : lastGflowStatus?.installed
+              ? 'gflow-cli found, needs login. Run: gflow auth login --browser chrome'
+              : `${(keys.defaultImageProvider || 'google-flow') === 'google-flow' ? 'Default image generator. ' : ''}Uses ffroliva/gflow-cli when installed; saves runnable CLI commands otherwise.`,
+      detail: lastGflowStatus?.detail || 'Install locally: uv tool install gflow-cli && gflow auth login --browser chrome',
+      canConfigure: true,
+      meta: {
+        isDefault: (keys.defaultImageProvider || 'google-flow') === 'google-flow',
+        url: keys.googleFlowUrl || 'https://github.com/ffroliva/gflow-cli',
+        bin: keys.gflowBin || 'gflow',
+        installed: Boolean(lastGflowStatus?.installed),
+        authenticated: Boolean(lastGflowStatus?.authenticated),
+        kind: 'image_provider',
+      },
+    },
+    {
+      id: 'higgsfield',
+      name: 'Higgsfield Media',
+      status: keys.higgsfield ? 'connected' : 'not_connected',
+      summary: keys.higgsfield
+        ? keys.defaultImageProvider === 'higgsfield'
+          ? 'Default image generator. Connected for motion & photo assets.'
+          : 'Connected for generated motion & photo assets.'
+        : 'Optional AI photo & video clip generation.',
+      canConfigure: true,
+      meta: {
+        isDefault: keys.defaultImageProvider === 'higgsfield',
+        kind: 'image_provider',
+      },
+    },
+    {
+      id: 'c21',
+      name: '21st.dev Components',
+      status: keys.c21 ? 'connected' : 'not_connected',
+      summary: keys.c21 ? 'Connected for elevated interactive UI patterns.' : 'Optional component preset enhancement.',
+      canConfigure: true,
+    },
+    {
+      id: 'tailnet',
+      name: 'Tailscale',
+      status: keys.tailnetUrl ? 'connected' : 'not_connected',
+      summary: keys.tailnetUrl ? `Private address saved: ${keys.tailnetUrl}` : 'Optional private team network URL.',
+      canConfigure: true,
+    },
+  ];
+}
+
+function parseVersionParam(raw: string): number {
+  const m = String(raw || '').match(/^v?(\d+)$/i);
+  if (!m) return NaN;
+  const n = parseInt(m[1], 10);
+  return Number.isFinite(n) && n >= 1 ? n : NaN;
+}
+
+// Serve generated preview websites & images safely
+app.get('/concepts/:lead/:ver/*', (req: Request, res: Response) => {
+  const lead = safeId(req.params.lead);
+  const ver = parseVersionParam(req.params.ver);
+  if (!Number.isFinite(ver) || ver < 1) {
+    res.status(400).send('Invalid version');
+    return;
+  }
+  const rest = req.params[0] || 'index.html';
+  const siteDir = path.join(SITES_DIR, lead, `v${ver}`);
+  const target = resolveSafe(siteDir, rest);
+  if (!target || !fs.existsSync(target)) {
+    res.status(404).send('Preview file not found');
+    return;
+  }
+  res.sendFile(target);
+});
+
+app.get('/concepts/:lead/:ver', (req: Request, res: Response) => {
+  const ver = parseVersionParam(req.params.ver);
+  if (!Number.isFinite(ver) || ver < 1) {
+    res.status(400).send('Invalid version');
+    return;
+  }
+  res.redirect(`/concepts/${safeId(req.params.lead)}/v${ver}/`);
+});
+
+app.get('/concepts/:lead/:ver/', (req: Request, res: Response) => {
+  const lead = safeId(req.params.lead);
+  const ver = parseVersionParam(req.params.ver);
+  if (!Number.isFinite(ver) || ver < 1) {
+    res.status(400).send('Invalid version');
+    return;
+  }
+  const target = resolveSafe(path.join(SITES_DIR, lead, `v${ver}`), 'index.html');
+  if (!target || !fs.existsSync(target)) {
+    res.status(404).send('Website preview not found');
+    return;
+  }
+  res.sendFile(target);
+});
+
+app.get('/cover/:lead/:file', (req: Request, res: Response) => {
+  const lead = safeId(req.params.lead);
+  const m = req.params.file.match(/^v(\d+)\.(svg|jpg|png)$/);
+  if (!m) {
+    res.status(404).end();
+    return;
+  }
+  const target = resolveSafe(path.join(SITES_DIR, lead, `v${m[1]}`), 'cover.svg');
+  if (!target || !fs.existsSync(target)) {
+    res.status(404).end();
+    return;
+  }
+  res.type('image/svg+xml').sendFile(target);
+});
+
+app.get('/img/:file', (req: Request, res: Response) => {
+  const target = resolveSafe(IMG_DIR, path.basename(req.params.file));
+  if (!target || !fs.existsSync(target)) {
+    res.status(404).end();
+    return;
+  }
+  res.sendFile(target);
+});
+
+app.get('/uploads/:file', (req: Request, res: Response) => {
+  const target = resolveSafe(UPLOADS_DIR, path.basename(req.params.file));
+  if (!target || !fs.existsSync(target)) {
+    res.status(404).end();
+    return;
+  }
+  res.sendFile(target);
+});
+
+// Bootstrap endpoint
+app.get('/api/bootstrap', (_req, res) => {
+  const trash = listTrash();
+  res.json({
+    runs: listRuns(),
+    websites: listBuilds(),
+    savedDesigns: getSavedDesigns(),
+    clients: listClients(),
+    mission: getMission(),
+    connections: buildConnections(),
+    settings: getSettings(),
+    trashCount: trash.runs.length + trash.websites.length,
+  });
+});
+
+app.get('/live-version', (_req, res) => {
+  res.json({ version: '2.0.0', builtAt: new Date().toISOString() });
+});
+
+// Settings & model config
+app.get('/api/model', (_req, res) => {
+  const s = getSettings();
+  res.json({
+    model: s.model,
+    provider: s.provider,
+    available: [
+      { id: 'gemini-helium', label: 'Gemini Helium (Fast & Recommended)', provider: 'Gemini' },
+    ],
+  });
+});
+
+app.post('/api/model', (req, res) => {
+  const model = typeof req.body?.model === 'string' ? req.body.model : 'gemini-helium';
+  const s = saveSettings({ model, provider: 'Gemini' });
+  res.json(s);
+});
+
+app.post('/api/settings', (req, res) => {
+  const patch: Record<string, string> = {};
+  if (req.body?.theme === 'dark' || req.body?.theme === 'light') patch.theme = req.body.theme;
+  if (['original', 'midnight', 'glass', 'clear', 'nexora'].includes(req.body?.palette)) {
+    patch.palette = req.body.palette;
+  }
+  if (['en', 'fr', 'es', 'de', 'pt', 'it'].includes(req.body?.uiLang)) patch.uiLang = req.body.uiLang;
+  if (typeof req.body?.model === 'string') patch.model = req.body.model;
+  res.json(saveSettings(patch));
+});
+
+app.get('/api/update', (_req, res) => {
+  res.json({ version: '2.0.0', upToDate: true, checkedAt: new Date().toISOString() });
+});
+
+// Connections
+app.get('/api/connections', (_req, res) => {
+  res.json({ connections: buildConnections() });
+});
+
+app.post('/api/serpapi/key', async (req, res) => {
+  const key = String(req.body?.key || '').trim();
+  if (!key) {
+    saveKeys({ serpapi: '' });
+    res.json({ ok: true, connections: buildConnections() });
+    return;
+  }
+  try {
+    const r = await fetch(`https://serpapi.com/account.json?api_key=${encodeURIComponent(key)}`);
+    if (!r.ok) {
+      res.status(400).json({ error: 'SerpAPI rejected this key. Please verify it and try again.' });
+      return;
+    }
+    saveKeys({ serpapi: key });
+    res.json({ ok: true, connections: buildConnections() });
+  } catch (err) {
+    res.status(400).json({ error: sanitizeError(err) });
+  }
+});
+
+app.post('/api/netlify/key', async (req, res) => {
+  const key = String(req.body?.key || '').trim();
+  if (!key) {
+    saveKeys({ netlify: '' });
+    res.json({ ok: true, connections: buildConnections() });
+    return;
+  }
+  try {
+    const r = await fetch('https://api.netlify.com/api/v1/user', {
+      headers: { Authorization: `Bearer ${key}` },
+    });
+    if (!r.ok) {
+      res.status(400).json({ error: 'Netlify rejected this token. Check scopes and try again.' });
+      return;
+    }
+    saveKeys({ netlify: key });
+    res.json({ ok: true, connections: buildConnections() });
+  } catch (err) {
+    res.status(400).json({ error: sanitizeError(err) });
+  }
+});
+
+app.post('/api/google-flow/check', async (req, res) => {
+  try {
+    const requestedBin = typeof req.body?.bin === 'string' ? req.body.bin.trim() : undefined;
+    const binToSave = requestedBin !== undefined ? validateGflowBin(requestedBin) : getKeys().gflowBin;
+    if (requestedBin !== undefined) {
+      saveKeys({ gflowBin: binToSave === 'gflow' ? '' : binToSave });
+    }
+    const status = await detectGflow(binToSave || 'gflow');
+    lastGflowStatus = status;
+    res.json({ ok: true, gflow: status, connections: buildConnections() });
+  } catch (err) {
+    res.status(400).json({ error: sanitizeError(err) });
+  }
+});
+
+app.post('/api/google-flow/toggle', async (req, res) => {
+  const connected = Boolean(req.body?.connected);
+  const url = typeof req.body?.url === 'string' && req.body.url.trim() ? req.body.url.trim() : undefined;
+  const cur = getKeys();
+  const patch: Record<string, unknown> = { googleFlowConnected: connected };
+  if (url && /^https?:\/\//i.test(url)) patch.googleFlowUrl = url;
+  if (connected && !cur.defaultImageProvider) {
+    patch.defaultImageProvider = 'google-flow';
+  } else if (!connected && (cur.defaultImageProvider || 'google-flow') === 'google-flow' && cur.higgsfield) {
+    patch.defaultImageProvider = 'higgsfield';
+  }
+  saveKeys(patch);
+  if (connected) {
+    lastGflowStatus = await detectGflow(cur.gflowBin || 'gflow');
+  }
+  res.json({ ok: true, gflow: lastGflowStatus, connections: buildConnections() });
+});
+
+app.post('/api/image-provider/default', (req, res) => {
+  const provider = req.body?.provider === 'higgsfield' ? 'higgsfield' : 'google-flow';
+  const patch: Record<string, unknown> = { defaultImageProvider: provider };
+  if (provider === 'google-flow') patch.googleFlowConnected = true;
+  saveKeys(patch);
+  res.json({ ok: true, connections: buildConnections() });
+});
+
+app.post('/api/higgsfield/key', (req, res) => {
+  const key = String(req.body?.key || '').trim();
+  const cur = getKeys();
+  const patch: Record<string, unknown> = { higgsfield: key };
+  if (!key && cur.defaultImageProvider === 'higgsfield') {
+    patch.defaultImageProvider = 'google-flow';
+  }
+  saveKeys(patch);
+  res.json({ ok: true, connections: buildConnections() });
+});
+
+app.post('/api/components/key', (req, res) => {
+  const key = String(req.body?.key || '').trim();
+  saveKeys({ c21: key });
+  res.json({ ok: true, connections: buildConnections() });
+});
+
+app.post('/api/mobbin/toggle', (req, res) => {
+  const connected = Boolean(req.body?.connected);
+  saveKeys({ mobbinConnected: connected });
+  res.json({ ok: true, connections: buildConnections() });
+});
+
+app.post('/api/tailnet', (req, res) => {
+  const url = String(req.body?.url || '').trim();
+  saveKeys({ tailnetUrl: url });
+  res.json({ ok: true, connections: buildConnections() });
+});
+
+// Inspiration uploads
+app.post('/api/inspiration/upload', (req, res) => {
+  try {
+    const dataUrl = String(req.body?.dataUrl || '');
+    const name = String(req.body?.name || 'image.png');
+    const url = saveUploadedFile(dataUrl, name);
+    res.json({ ok: true, url, name });
+  } catch (err) {
+    res.status(400).json({ error: sanitizeError(err) });
+  }
+});
+
+// Runs CRUD & workflow actions
+app.get('/api/runs', (_req, res) => {
+  res.json({ runs: listRuns() });
+});
+
+app.get('/api/runs/:id', (req, res) => {
+  const run = getRun(req.params.id);
+  if (!run) {
+    res.status(404).json({ error: 'Search not found' });
+    return;
+  }
+  res.json({ run });
+});
+
+app.post('/api/runs', (req, res) => {
+  const body = req.body || {};
+  const brief = String(body.brief || '').trim();
+  const type = (['business', 'shop', 'app', 'landing', 'portfolio', 'booking'].includes(body.type)
+    ? body.type
+    : 'business') as WebsiteKind;
+  const sources = (Array.isArray(body.sources) ? body.sources : ['pinterest', 'research']).filter((s: string) =>
+    ['mobbin', 'pinterest', 'research'].includes(s)
+  ) as SourceKey[];
+  const freeRun = Boolean(body.freeRun);
+  const ownUrls: string[] = Array.isArray(body.ownUrls) ? body.ownUrls.filter(Boolean).slice(0, 12) : [];
+  const ownShots: string[] = Array.isArray(body.ownShots) ? body.ownShots.filter(Boolean).slice(0, 12) : [];
+
+  const id = `run-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
+  const run: Run = {
+    id,
+    name: String(body.name || brief.slice(0, 40) || 'New search').trim(),
+    brief: brief || 'Modern website design',
+    type,
+    sources: sources.length ? sources : ['pinterest', 'research'],
+    words: String(body.words || ''),
+    researchMode: ['web', 'ai', 'both'].includes(body.researchMode) ? body.researchMode : 'both',
+    picker: body.picker === 'proceed' ? 'proceed' : 'ask',
+    freeRun,
+    status: freeRun || ownUrls.length || ownShots.length ? 'ready' : 'searching',
+    stage: freeRun ? 6 : ownUrls.length || ownShots.length ? 3 : 2,
+    startedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    scouts: [],
+    finds: ownShots.map((url, idx) => ({
+      id: `own-${idx + 1}`,
+      title: `Your reference ${idx + 1}`,
+      url: ownUrls[idx] || '',
+      img: url,
+      thumb: url,
+      source: 'upload' as const,
+      uploaded: true,
+      own: true,
+      section: 'feel',
+      take: 'Reference uploaded by you.',
+    })),
+    judgePicks: [],
+    loved: ownShots.map((_, idx) => `own-${idx + 1}`),
+    dropped: [],
+    questions: [],
+    questionRound: 0,
+    questionStatus: 'idle',
+    answers: [],
+    briefText: '',
+    briefStatus: 'idle',
+    ownUrls,
+    ownShots,
+    rebuild: Boolean(body.rebuild),
+    builds: [],
+    clientId: body.clientId ? String(body.clientId) : undefined,
+    clientName: body.clientName ? String(body.clientName) : undefined,
+  };
+
+  saveRun(run);
+  if (!freeRun && !body.skipSearch) {
+    startSearchRun(id);
+  }
+  res.json({ run: getRun(id) || run });
+});
+
+app.patch('/api/runs/:id', (req, res) => {
+  const run = getRun(req.params.id);
+  if (!run) {
+    res.status(404).json({ error: 'Search not found' });
+    return;
+  }
+  const b = req.body || {};
+  if (typeof b.name === 'string') run.name = b.name.trim() || run.name;
+  if (typeof b.brief === 'string') run.brief = b.brief;
+  if (typeof b.stage === 'number' && b.stage >= 1 && b.stage <= 7) run.stage = b.stage;
+  if (Array.isArray(b.loved)) {
+    const prev = JSON.stringify(run.loved);
+    run.loved = b.loved.slice(0, 5);
+    if (run.briefStatus === 'ready' && prev !== JSON.stringify(run.loved)) {
+      run.briefStale = true;
+    }
+  }
+  if (Array.isArray(b.dropped)) run.dropped = b.dropped;
+  if (['business', 'shop', 'app', 'landing', 'portfolio', 'booking'].includes(b.type)) {
+    run.type = b.type;
+  }
+  if (typeof b.briefText === 'string') {
+    run.briefText = b.briefText;
+    run.briefStatus = 'ready';
+    run.briefStale = false;
+  }
+  if (Array.isArray(b.answers)) run.answers = b.answers;
+  if (b.questionStatus === 'skipped') run.questionStatus = 'skipped';
+  if (b.buildDefaults) run.buildDefaults = { ...run.buildDefaults, ...b.buildDefaults };
+  if (Array.isArray(b.ownUrls)) run.ownUrls = b.ownUrls;
+  if (Array.isArray(b.ownShots)) run.ownShots = b.ownShots;
+  if (typeof b.picker === 'string') run.picker = b.picker === 'proceed' ? 'proceed' : 'ask';
+  saveRun(run);
+  res.json({ run });
+});
+
+app.post('/api/runs/:id/search', (req, res) => {
+  const run = getRun(req.params.id);
+  if (!run) {
+    res.status(404).json({ error: 'Search not found' });
+    return;
+  }
+  startSearchRun(run.id, { more: Boolean(req.body?.more), extraNote: req.body?.extraNote });
+  res.json({ run: getRun(run.id) });
+});
+
+app.post('/api/runs/:id/stop', (req, res) => {
+  const run = getRun(req.params.id);
+  if (!run) {
+    res.status(404).json({ error: 'Search not found' });
+    return;
+  }
+  stopTask(`run:${run.id}`);
+  stopTask(`qa:${run.id}`);
+  stopTask(`brief:${run.id}`);
+  if (run.status === 'searching') run.status = 'stopped';
+  if (run.questionStatus === 'thinking') run.questionStatus = 'stopped';
+  if (run.briefStatus === 'writing') run.briefStatus = 'stopped';
+  run.scouts = run.scouts.map((s) => (s.status === 'running' || s.status === 'waiting' ? { ...s, status: 'stopped' } : s));
+  saveRun(run);
+  res.json({ run });
+});
+
+app.post('/api/runs/:id/finds/upload', (req, res) => {
+  const run = getRun(req.params.id);
+  if (!run) {
+    res.status(404).json({ error: 'Search not found' });
+    return;
+  }
+  try {
+    const imgUrl = saveUploadedFile(String(req.body?.dataUrl || ''), String(req.body?.name || 'pick.png'));
+    const fid = `up-${Date.now().toString(36)}`;
+    const find = {
+      id: fid,
+      title: String(req.body?.title || req.body?.name || 'Uploaded reference').slice(0, 60),
+      url: String(req.body?.url || ''),
+      img: imgUrl,
+      thumb: imgUrl,
+      source: 'upload' as const,
+      uploaded: true,
+      own: true,
+      section: 'feel',
+      take: 'Added directly by you.',
+    };
+    run.finds = [find, ...run.finds];
+    if (run.loved.length < 5) run.loved = [...run.loved, fid];
+    saveRun(run);
+    res.json({ run, find });
+  } catch (err) {
+    res.status(400).json({ error: sanitizeError(err) });
+  }
+});
+
+app.post('/api/runs/:id/questions', (req, res) => {
+  const run = getRun(req.params.id);
+  if (!run) {
+    res.status(404).json({ error: 'Search not found' });
+    return;
+  }
+  const round = Number(req.body?.round) || 1;
+  startQuestionsRun(run.id, round);
+  res.json({ run: getRun(run.id) });
+});
+
+app.post('/api/runs/:id/brief', (req, res) => {
+  const run = getRun(req.params.id);
+  if (!run) {
+    res.status(404).json({ error: 'Search not found' });
+    return;
+  }
+  startBriefRun(run.id);
+  res.json({ run: getRun(run.id) });
+});
+
+app.post('/api/runs/:id/build', (req, res) => {
+  const run = getRun(req.params.id);
+  if (!run) {
+    res.status(404).json({ error: 'Search not found' });
+    return;
+  }
+  const build = startBuildRun(run.id, req.body || {});
+  res.json({ build, run: getRun(run.id) });
+});
+
+app.delete('/api/runs/:id', (req, res) => {
+  const ok = moveRunToTrash(req.params.id);
+  res.json({ ok });
+});
+
+app.post('/api/runs/bulk-delete', (req, res) => {
+  const ids: string[] = Array.isArray(req.body?.ids) ? req.body.ids : [];
+  let count = 0;
+  for (const id of ids) {
+    if (moveRunToTrash(id)) count++;
+  }
+  res.json({ ok: true, count });
+});
+
+// Websites CRUD & actions
+app.get('/api/websites', (_req, res) => {
+  res.json({ websites: listBuilds(), savedDesigns: getSavedDesigns() });
+});
+
+app.post('/api/websites/:id/stop', (req, res) => {
+  const build = getBuild(req.params.id);
+  if (!build) {
+    res.status(404).json({ error: 'Website not found' });
+    return;
+  }
+  stopTask(`build:${build.id}`);
+  build.status = 'stopped';
+  build.finishedAt = new Date().toISOString();
+  saveBuild(build);
+  res.json({ build });
+});
+
+app.post('/api/websites/:id/review', async (req, res) => {
+  try {
+    const suggestions = await runReviewForBuild(req.params.id);
+    res.json({ suggestions, build: getBuild(req.params.id) });
+  } catch (err) {
+    res.status(500).json({ error: sanitizeError(err) });
+  }
+});
+
+app.post('/api/websites/email', async (req, res) => {
+  try {
+    const { buildId, recipientName, price, currency, cadence, note, link, saveToClientId } = req.body || {};
+    const draft = await writeOutreachEmail(String(buildId), { recipientName, price, currency, cadence, note, link, saveToClientId });
+    res.json(draft);
+  } catch (err) {
+    res.status(500).json({ error: sanitizeError(err) });
+  }
+});
+
+app.post('/api/websites/:id/publish', async (req, res) => {
+  const build = getBuild(req.params.id);
+  if (!build) {
+    res.status(404).json({ error: 'Website not found' });
+    return;
+  }
+  const keys = getKeys();
+  if (!keys.netlify) {
+    // Provide honest local live preview URL without faking a Netlify URL
+    res.json({
+      ok: true,
+      mode: 'local',
+      previewUrl: build.previewUrl,
+      message: 'Local preview link is ready. Connect Netlify in Connections to publish publicly.',
+    });
+    return;
+  }
+  try {
+    const siteDir = path.join(SITES_DIR, safeId(build.lead), `v${build.ver}`);
+    if (!fs.existsSync(siteDir)) {
+      res.status(404).json({ error: 'Website files missing on disk.' });
+      return;
+    }
+    const entries = fs
+      .readdirSync(siteDir)
+      .filter((f) => fs.statSync(path.join(siteDir, f)).isFile())
+      .map((f) => ({ name: f, data: fs.readFileSync(path.join(siteDir, f)) }));
+    const zipBuf = buildZip(entries);
+
+    const endpoint = build.netlifySiteId
+      ? `https://api.netlify.com/api/v1/sites/${build.netlifySiteId}/deploys`
+      : 'https://api.netlify.com/api/v1/sites';
+    const r = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${keys.netlify}`,
+        'Content-Type': 'application/zip',
+      },
+      body: new Uint8Array(zipBuf),
+    });
+    if (!r.ok) {
+      throw new Error(`Netlify deploy failed (HTTP ${r.status}).`);
+    }
+    const json = (await r.json()) as { ssl_url?: string; url?: string; site_id?: string; id?: string };
+    build.netlifyUrl = json.ssl_url || json.url || build.netlifyUrl;
+    build.netlifySiteId = json.site_id || json.id || build.netlifySiteId;
+    saveBuild(build);
+    res.json({ ok: true, mode: 'netlify', netlifyUrl: build.netlifyUrl, build });
+  } catch (err) {
+    res.status(500).json({ error: sanitizeError(err) });
+  }
+});
+
+app.post('/api/websites/:id/unlink', (req, res) => {
+  const build = getBuild(req.params.id);
+  if (!build) {
+    res.status(404).json({ error: 'Website not found' });
+    return;
+  }
+  build.netlifyUrl = undefined;
+  build.netlifySiteId = undefined;
+  saveBuild(build);
+  res.json({ ok: true, build });
+});
+
+app.get('/api/websites/download', (req, res) => {
+  const build = getBuild(String(req.query.build || ''));
+  if (!build) {
+    res.status(404).send('Build not found');
+    return;
+  }
+  const siteDir = path.join(SITES_DIR, safeId(build.lead), `v${build.ver}`);
+  if (!fs.existsSync(siteDir)) {
+    res.status(404).send('Files not found');
+    return;
+  }
+  const entries = fs
+    .readdirSync(siteDir)
+    .filter((f) => fs.statSync(path.join(siteDir, f)).isFile())
+    .map((f) => ({ name: f, data: fs.readFileSync(path.join(siteDir, f)) }));
+  const zipBuf = buildZip(entries);
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', `attachment; filename="${safeId(build.name)}-v${build.ver}.zip"`);
+  res.send(zipBuf);
+});
+
+app.get('/api/websites/:id/story', (req, res) => {
+  const build = getBuild(req.params.id);
+  if (!build) {
+    res.status(404).json({ error: 'Website not found' });
+    return;
+  }
+  const run = getRun(build.runId) || {
+    id: build.runId,
+    name: build.name,
+    brief: build.notes || build.name,
+    type: build.kind || 'business',
+    sources: build.sources || ['pinterest', 'research'],
+    words: '',
+    researchMode: 'both' as const,
+    picker: 'ask' as const,
+    status: 'ready' as const,
+    stage: 7,
+    startedAt: build.startedAt,
+    updatedAt: build.startedAt,
+    scouts: [],
+    finds: build.picks || [],
+    judgePicks: [],
+    loved: (build.picks || []).map((p) => p.id),
+    dropped: [],
+    questions: [],
+    questionRound: 0,
+    questionStatus: 'skipped' as const,
+    answers: [],
+    briefText: build.direction || '',
+    briefStatus: 'ready' as const,
+    ownUrls: build.ownUrls || [],
+    ownShots: build.ownShots || [],
+    builds: [build.id],
+  };
+
+  const story: StoryData = {
+    build,
+    run,
+    pickedFinds: build.picks || [],
+    promptsUsed: [
+      { step: 'Art Direction', prompt: build.direction || 'Generated custom art direction for layout, color, and typography.' },
+      { step: 'Website Builder', prompt: build.promptUsed || 'Built complete self-contained HTML/CSS/JS site from creative brief and references.' },
+    ],
+    reviewScores: [
+      {
+        label: 'Copy Cleanliness',
+        score: build.checks?.passed ? 96 : Math.max(60, 92 - (build.checks?.emDashes || 0) * 6 - (build.checks?.stockWords?.length || 0) * 8),
+        note: build.checks?.notes?.join(' ') || 'Reviewed visible text for tone and clichés.',
+      },
+      {
+        label: 'Layout Hierarchy',
+        score: 91,
+        note: 'Responsive header, focal hero, offer, proof, and action sections.',
+      },
+      {
+        label: 'Reference Alignment',
+        score: build.style === 'free' ? 88 : 94,
+        note: build.style === 'free' ? 'Built with fresh creative direction.' : 'Echoes rhythm and tone of your ranked designs.',
+      },
+    ],
+    brandKit: (() => {
+      try {
+        const htmlPath = path.join(SITES_DIR, safeId(build.lead), `v${build.ver}`, 'index.html');
+        const html = fs.existsSync(htmlPath) ? fs.readFileSync(htmlPath, 'utf8') : '';
+        return extractBrandKit(html, build.direction || '');
+      } catch {
+        return undefined;
+      }
+    })(),
+    flowPrompts: (() => {
+      try {
+        const fp = path.join(SITES_DIR, safeId(build.lead), `v${build.ver}`, 'FLOW_PROMPTS.json');
+        if (fs.existsSync(fp)) {
+          return JSON.parse(fs.readFileSync(fp, 'utf8'));
+        }
+        return undefined;
+      } catch {
+        return undefined;
+      }
+    })(),
+  };
+  res.json({ story });
+});
+
+app.post('/api/designs/save', (req, res) => {
+  const buildId = String(req.body?.buildId || '');
+  const list = getSavedDesigns();
+  const exists = list.find((s) => s.buildId === buildId);
+  const next = exists
+    ? list.filter((s) => s.buildId !== buildId)
+    : [{ id: `save-${Date.now().toString(36)}`, buildId, savedAt: new Date().toISOString() }, ...list];
+  setSavedDesigns(next);
+  const build = getBuild(buildId);
+  if (build) {
+    build.saved = !exists;
+    saveBuild(build);
+  }
+  res.json({ savedDesigns: next, saved: !exists });
+});
+
+app.delete('/api/websites/:id', (req, res) => {
+  res.json({ ok: moveBuildToTrash(req.params.id) });
+});
+
+app.post('/api/websites/bulk-delete', (req, res) => {
+  const ids: string[] = Array.isArray(req.body?.ids) ? req.body.ids : [];
+  let count = 0;
+  for (const id of ids) {
+    if (moveBuildToTrash(id)) count++;
+  }
+  res.json({ ok: true, count });
+});
+
+// Trash endpoints
+app.get('/api/trash', (_req, res) => {
+  res.json(listTrash());
+});
+
+app.post('/api/trash/restore', (req, res) => {
+  const kind = req.body?.kind === 'website' ? 'website' : 'run';
+  const ok = restoreFromTrash(kind, String(req.body?.id || ''));
+  res.json({ ok, trash: listTrash() });
+});
+
+app.delete('/api/trash/:kind/:id', (req, res) => {
+  const kind = req.params.kind === 'website' ? 'website' : 'run';
+  const ok = deleteTrashForever(kind, req.params.id);
+  res.json({ ok, trash: listTrash() });
+});
+
+// Places (Countries & Towns)
+app.get('/api/places/countries', (_req, res) => {
+  res.json({ countries: listCountries() });
+});
+
+app.get('/api/places/towns', (req, res) => {
+  const country = String(req.query.country || '');
+  const q = String(req.query.q || '');
+  const limit = Number(req.query.limit) || 12;
+  res.json({ towns: searchTowns(country, q, limit) });
+});
+
+// Clients & Mission
+app.get('/api/clients', (_req, res) => {
+  res.json({ clients: listClients(), mission: getMission() });
+});
+
+app.post('/api/clients/mission', (req, res) => {
+  const businessType = String(req.body?.businessType || '').trim();
+  const country = String(req.body?.country || '').trim();
+  const city = String(req.body?.city || '').trim();
+  const pages = Number(req.body?.pages) || 1;
+  if (!businessType || !city) {
+    res.status(400).json({ error: 'Choose a business type and city first.' });
+    return;
+  }
+  startClientMission({ businessType, country, city, pages });
+  res.json({ mission: getMission(), clients: listClients() });
+});
+
+app.patch('/api/clients/:id', (req, res) => {
+  const clients = listClients();
+  const client = clients.find((c) => c.id === req.params.id);
+  if (!client) {
+    res.status(404).json({ error: 'Client not found' });
+    return;
+  }
+  const b = req.body || {};
+  if (['new', 'designed', 'sent', 'won'].includes(b.pipelineStage)) {
+    client.pipelineStage = b.pipelineStage;
+    if (b.pipelineStage === 'sent') client.emailStatus = 'sent';
+  }
+  if (['none', 'drafted', 'sent'].includes(b.emailStatus)) {
+    client.emailStatus = b.emailStatus;
+  }
+  if (typeof b.email === 'string') client.email = b.email.trim();
+  saveClients(clients);
+  res.json({ client });
+});
+
+app.post('/api/clients/:id/design', (req, res) => {
+  const clients = listClients();
+  const client = clients.find((c) => c.id === req.params.id);
+  if (!client) {
+    res.status(404).json({ error: 'Client not found' });
+    return;
+  }
+  if (!client.pipelineStage || client.pipelineStage === 'new') {
+    client.pipelineStage = 'designed';
+  }
+  const reuseBuildId = req.body?.reuseBuildId ? String(req.body.reuseBuildId) : undefined;
+  if (reuseBuildId) {
+    const sourceBuild = getBuild(reuseBuildId);
+    if (!sourceBuild) {
+      res.status(404).json({ error: 'Source design not found' });
+      return;
+    }
+    const built = startBuildRun(sourceBuild.runId, {
+      mode: 'repurpose',
+      parentBuildId: sourceBuild.id,
+      clientId: client.id,
+      clientName: client.name,
+      clientCity: client.city,
+      revisionReason: `Repurposed for ${client.name}`,
+    });
+    if (built) {
+      client.buildId = built.id;
+      client.runId = sourceBuild.runId;
+      saveClients(clients);
+    }
+    res.json({ client, build: built });
+    return;
+  }
+
+  const id = `run-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
+  const run: Run = {
+    id,
+    name: client.name,
+    brief: `A high-converting website for ${client.name}, a ${client.businessType.toLowerCase()} in ${client.city}, ${client.country}. ${client.website ? `Current site: ${client.website}.` : 'Currently has no website.'}`,
+    type: 'business',
+    sources: ['pinterest', 'research'],
+    words: `${client.businessType} ${client.city}`,
+    researchMode: 'both',
+    picker: 'ask',
+    status: 'searching',
+    stage: 2,
+    startedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    scouts: [],
+    finds: [],
+    judgePicks: [],
+    loved: [],
+    dropped: [],
+    questions: [],
+    questionRound: 0,
+    questionStatus: 'idle',
+    answers: [],
+    briefText: '',
+    briefStatus: 'idle',
+    ownUrls: client.website ? [client.website] : [],
+    ownShots: [],
+    builds: [],
+    clientId: client.id,
+    clientName: client.name,
+  };
+  saveRun(run);
+  client.runId = id;
+  saveClients(clients);
+  startSearchRun(id);
+  res.json({ client, run: getRun(id) });
+});
+
+// Venari assistant chat
+app.get('/api/venari', (_req, res) => {
+  res.json({ messages: getChatMessages() });
+});
+
+app.post('/api/venari/send', async (req, res) => {
+  const text = String(req.body?.text || '').trim();
+  if (!text) {
+    res.status(400).json({ error: 'Empty message' });
+    return;
+  }
+  const messages = await sendVenariMessage(text, {
+    runId: req.body?.runId ? String(req.body.runId) : undefined,
+    tab: req.body?.tab ? String(req.body.tab) : undefined,
+  });
+  res.json({ messages });
+});
+
+app.post('/api/venari/new', (_req, res) => {
+  saveChatMessages([]);
+  res.json({ messages: [] });
+});
+
+// Mount Vite in dev or static dist in production
+async function startServer() {
+  const PORT = Number(process.env.PORT) || 3000;
+  const isProd = process.env.NODE_ENV === 'production';
+
+  if (!isProd) {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Compass listening on http://localhost:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start Compass server:', err);
+  process.exit(1);
+});

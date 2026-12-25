@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1200" viewBox="0 0 1800 1200">
+ <defs>
+  <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="46"/></filter>
+  <filter id="edge" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+ </defs>
+ <path fill="#11151D" d="M0 0h1800v1200H0z"/>
+ <g filter="url(#soft)">
+  <ellipse cx="180" cy="320" rx="510" ry="270" fill="#283E46"/>
+  <ellipse cx="1510" cy="830" rx="610" ry="390" fill="#382C49"/>
+  <ellipse cx="940" cy="550" rx="360" ry="230" fill="#4B3742"/>
+ </g>
+ <g transform="rotate(-29 1050 600)" fill="none" filter="url(#edge)">
+  <ellipse cx="1050" cy="600" rx="670" ry="282" stroke="#A2AAB9" stroke-opacity=".16" stroke-width="145"/>
+  <ellipse cx="1050" cy="579" rx="670" ry="279" stroke="#B6C2CD" stroke-opacity=".22" stroke-width="5"/>
+  <path d="M380 590c25-145 313-263 670-263 337 0 624 98 663 242" stroke="#D9B6CC" stroke-opacity=".19" stroke-width="36"/>
+  <ellipse cx="1050" cy="610" rx="594" ry="205" stroke="#080D15" stroke-opacity=".7" stroke-width="33"/>
+ </g>
+ <path d="M-100 1120C240 1060 320 800 520 570S840 255 1230 180" fill="none" stroke="#849FAD" stroke-width="60" stroke-opacity=".11" filter="url(#soft)"/>
+</svg>

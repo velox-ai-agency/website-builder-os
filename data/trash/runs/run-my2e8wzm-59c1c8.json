@@ -1,0 +1,102 @@
+{
+  "id": "run-my2e8wzm-59c1c8",
+  "kind": "run",
+  "title": "Modern coffee roastery website",
+  "deletedAt": "2026-12-25T02:51:24.624Z",
+  "expiresAt": "2027-01-24T02:51:24.624Z",
+  "meta": "business · 0 references",
+  "data": {
+    "id": "run-my2e8wzm-59c1c8",
+    "name": "Modern coffee roastery website",
+    "brief": "Modern coffee roastery website",
+    "type": "business",
+    "sources": [
+      "pinterest",
+      "research"
+    ],
+    "words": "",
+    "researchMode": "both",
+    "picker": "ask",
+    "freeRun": false,
+    "status": "searching",
+    "stage": 2,
+    "startedAt": "2026-12-25T02:51:12.514Z",
+    "updatedAt": "2026-12-25T02:51:12.556Z",
+    "scouts": [
+      {
+        "id": "sc-1",
+        "source": "pinterest",
+        "label": "Hero & Layout",
+        "angle": "Strong opening composition and rhythm",
+        "query": "Modern coffee roastery website business website design hero layout",
+        "status": "running",
+        "found": 0,
+        "picks": 0
+      },
+      {
+        "id": "sc-2",
+        "source": "research",
+        "label": "Editorial Type",
+        "angle": "Distinctive serif and sans pairings",
+        "query": "Modern coffee roastery website business web design typography palette minimal awwwards OR dribbble OR godly",
+        "status": "running",
+        "found": 0,
+        "picks": 0
+      },
+      {
+        "id": "sc-3",
+        "source": "pinterest",
+        "label": "Proof & Trust",
+        "angle": "Credibility sections and real voices",
+        "query": "business landing page design showcase site:pinterest.com",
+        "status": "running",
+        "found": 0,
+        "picks": 0
+      },
+      {
+        "id": "sc-4",
+        "source": "research",
+        "label": "Offer & Action",
+        "angle": "Clear calls to action and structure",
+        "query": "Modern coffee roastery website business website design hero layout",
+        "status": "waiting",
+        "found": 0,
+        "picks": 0
+      },
+      {
+        "id": "sc-5",
+        "source": "pinterest",
+        "label": "Colour & Craft",
+        "angle": "Restrained palettes and spacing",
+        "query": "Modern coffee roastery website business web design typography palette minimal awwwards OR dribbble OR godly",
+        "status": "waiting",
+        "found": 0,
+        "picks": 0
+      },
+      {
+        "id": "sc-6",
+        "source": "research",
+        "label": "Atmosphere",
+        "angle": "Overall brand mood and polish",
+        "query": "business landing page design showcase site:pinterest.com",
+        "status": "waiting",
+        "found": 0,
+        "picks": 0
+      }
+    ],
+    "finds": [],
+    "judgePicks": [],
+    "loved": [],
+    "dropped": [],
+    "questions": [],
+    "questionRound": 0,
+    "questionStatus": "idle",
+    "answers": [],
+    "briefText": "",
+    "briefStatus": "idle",
+    "ownUrls": [],
+    "ownShots": [],
+    "rebuild": false,
+    "builds": []
+  }
+}

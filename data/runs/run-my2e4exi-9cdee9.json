@@ -1,0 +1,590 @@
+{
+  "id": "run-my2e4exi-9cdee9",
+  "name": "a Website for Fresh Produce Exporter in",
+  "brief": "a Website for Fresh Produce Exporter in Egypt",
+  "type": "business",
+  "sources": [
+    "pinterest",
+    "research"
+  ],
+  "words": "",
+  "researchMode": "both",
+  "picker": "ask",
+  "freeRun": false,
+  "status": "ready",
+  "stage": 3,
+  "startedAt": "2026-12-25T02:47:42.486Z",
+  "updatedAt": "2026-12-25T02:59:45.685Z",
+  "scouts": [
+    {
+      "id": "sc-1",
+      "source": "pinterest",
+      "label": "Hero & Layout",
+      "angle": "Strong opening composition and rhythm",
+      "query": "a Website for Fresh Produce Exporter in Egypt Fresh Produce Export Company business website design",
+      "status": "done",
+      "found": 4,
+      "picks": 2,
+      "thumbs": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSkwojSSQAXw4MBRI6EZI33k36ozNMIlXfkkVjk5aGUVA&s",
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRM2wcBgrkuMjjt6_-HIVNlHECKDDL1S4gN2zcUjTSTw&s=10"
+      ]
+    },
+    {
+      "id": "sc-2",
+      "source": "research",
+      "label": "Editorial Type",
+      "angle": "Distinctive serif and sans pairings",
+      "query": "a Website for Fresh Produce Exporter in Egypt Fresh Produce Export Company business website design",
+      "status": "done",
+      "found": 4,
+      "picks": 2,
+      "thumbs": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQrIbyBXHKbC1f4xztjvG6UHhbu5YxdzIXIrS8i9TZnZg&s",
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS654qDSy-u7O15jZvwgxm5PDLlrlMZTw7_3Q6GBkdzdQ&s=10"
+      ]
+    },
+    {
+      "id": "sc-3",
+      "source": "pinterest",
+      "label": "Proof & Trust",
+      "angle": "Credibility sections and real voices",
+      "query": "a Website for Fresh Produce Exporter in Egypt Fresh Produce Export Company business website design",
+      "status": "done",
+      "found": 4,
+      "picks": 1,
+      "thumbs": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSeovscUHewzVMrZOrC0t-_rLNDkUzA9tXwWuow-eFOZg&s=10",
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSoKL6DWJ9auEl80LRcBZugFFLwkzwHuF98hQC7CFepMA&s=10"
+      ]
+    },
+    {
+      "id": "sc-4",
+      "source": "research",
+      "label": "Offer & Action",
+      "angle": "Clear calls to action and structure",
+      "query": "a Website for Fresh Produce Exporter in Egypt Fresh Produce Export Company business website design",
+      "status": "done",
+      "found": 4,
+      "picks": 0,
+      "thumbs": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSbCfhSIQgc_Nt7uQObN3KmPNbKw5xns6b47bF5qUTF2g&s=10",
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQuWuU6QA_2mi0gH-9k6SQXrJurMbPAHWeBW5QpCwh-ug&s=10"
+      ]
+    },
+    {
+      "id": "sc-5",
+      "source": "pinterest",
+      "label": "Colour & Craft",
+      "angle": "Restrained palettes and spacing",
+      "query": "a Website for Fresh Produce Exporter in Egypt Fresh Produce Export Company business website design",
+      "status": "done",
+      "found": 4,
+      "picks": 0,
+      "thumbs": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQw_-wARMHzqeCxCZCIN2uvbibDz71s1nmC7QY9J6Nsag&s=10",
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTPrKTxS8fsDG-HIGWcnvg-29uj6oaB7i_FDm4cHUHppg&s"
+      ]
+    },
+    {
+      "id": "sc-6",
+      "source": "research",
+      "label": "Atmosphere",
+      "angle": "Overall brand mood and polish",
+      "query": "a Website for Fresh Produce Exporter in Egypt Fresh Produce Export Company business website design",
+      "status": "done",
+      "found": 4,
+      "picks": 0,
+      "thumbs": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSOR1xEae6LZN44oz5D8CueAAc6J-oCjpkjcbrHH3vicQ&s=10",
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkT_R_1qV1NzJRocU56ZxAEKRBsDhV1D1YhQRxvwCiSw&s=10"
+      ]
+    }
+  ],
+  "finds": [
+    {
+      "id": "find-my2eh9jv-8c1454",
+      "title": "Fresh Group | Egyptian Fruit and Vegetable Exporter",
+      "domain": "freshgroup-eg.com",
+      "url": "https://www.freshgroup-eg.com/",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSkwojSSQAXw4MBRI6EZI33k36ozNMIlXfkkVjk5aGUVA&s",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSkwojSSQAXw4MBRI6EZI33k36ozNMIlXfkkVjk5aGUVA&s",
+      "source": "pinterest",
+      "scout": "Hero & Layout",
+      "section": "hero",
+      "take": "Hero & Layout reference sourced from freshgroup-eg.com via SerpAPI.",
+      "special": "Real design result from www.freshgroup-eg.com",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 97
+    },
+    {
+      "id": "find-my2eh9jv-990b9b",
+      "title": "Egyptian Fresh Fruit Exporter | Mango, Pomegranate, Strawberry & Dates |",
+      "domain": "egyptafresh.com",
+      "url": "https://www.egyptafresh.com/fruits",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRM2wcBgrkuMjjt6_-HIVNlHECKDDL1S4gN2zcUjTSTw&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRM2wcBgrkuMjjt6_-HIVNlHECKDDL1S4gN2zcUjTSTw&s=10",
+      "source": "pinterest",
+      "scout": "Hero & Layout",
+      "section": "feel",
+      "take": "Hero & Layout reference sourced from egyptafresh.com via SerpAPI.",
+      "special": "Real design result from Egyptafresh | Egyptian Fresh Produce Exporter",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 96
+    },
+    {
+      "id": "find-my2eh9jv-b2ca80",
+      "title": "Zamara Trade | Premium Fresh Produce Exports from East Africa",
+      "domain": "zamaratrade.com",
+      "url": "https://zamaratrade.com/how-we-work",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQrIbyBXHKbC1f4xztjvG6UHhbu5YxdzIXIrS8i9TZnZg&s",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQrIbyBXHKbC1f4xztjvG6UHhbu5YxdzIXIrS8i9TZnZg&s",
+      "source": "pinterest",
+      "scout": "Editorial Type",
+      "section": "feel",
+      "take": "Editorial Type reference sourced from zamaratrade.com via SerpAPI.",
+      "special": "Real design result from Zamara Trade",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 95
+    },
+    {
+      "id": "find-my2eh9jv-a51bf4",
+      "title": "Fruity | Natural & Sustainable Fresh, Frozen, and Processed Agricultural",
+      "domain": "fruity-co.com",
+      "url": "https://fruity-co.com/",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS654qDSy-u7O15jZvwgxm5PDLlrlMZTw7_3Q6GBkdzdQ&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS654qDSy-u7O15jZvwgxm5PDLlrlMZTw7_3Q6GBkdzdQ&s=10",
+      "source": "pinterest",
+      "scout": "Editorial Type",
+      "section": "proof",
+      "take": "Editorial Type reference sourced from fruity-co.com via SerpAPI.",
+      "special": "Real design result from fruity-co.com",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 94
+    },
+    {
+      "id": "find-my2eh9jv-6c4980",
+      "title": "Fruitco – for import and export",
+      "domain": "fruitco-eg.com",
+      "url": "https://fruitco-eg.com/",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSeovscUHewzVMrZOrC0t-_rLNDkUzA9tXwWuow-eFOZg&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSeovscUHewzVMrZOrC0t-_rLNDkUzA9tXwWuow-eFOZg&s=10",
+      "source": "pinterest",
+      "scout": "Proof & Trust",
+      "section": "proof",
+      "take": "Proof & Trust reference sourced from fruitco-eg.com via SerpAPI.",
+      "special": "Real design result from fruitco-eg.com",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 93
+    },
+    {
+      "id": "find-my2eh9jw-080c8b",
+      "title": "AgTech post-harvest innovator that helps extend produce quality",
+      "domain": "agrofresh.com",
+      "url": "https://www.agrofresh.com/",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSoKL6DWJ9auEl80LRcBZugFFLwkzwHuF98hQC7CFepMA&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSoKL6DWJ9auEl80LRcBZugFFLwkzwHuF98hQC7CFepMA&s=10",
+      "source": "pinterest",
+      "scout": "Proof & Trust",
+      "section": "offer",
+      "take": "Proof & Trust reference sourced from agrofresh.com via SerpAPI.",
+      "special": "Real design result from www.agrofresh.com",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 92
+    },
+    {
+      "id": "find-my2eh9jw-f3c5eb",
+      "title": "Logistic Nuts | Egyptian Peanuts",
+      "domain": "logisticnuts.com",
+      "url": "https://logisticnuts.com/",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSbCfhSIQgc_Nt7uQObN3KmPNbKw5xns6b47bF5qUTF2g&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSbCfhSIQgc_Nt7uQObN3KmPNbKw5xns6b47bF5qUTF2g&s=10",
+      "source": "pinterest",
+      "scout": "Offer & Action",
+      "section": "offer",
+      "take": "Offer & Action reference sourced from logisticnuts.com via SerpAPI.",
+      "special": "Real design result from logisticnuts.com",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 91
+    },
+    {
+      "id": "find-my2eh9jw-32f427",
+      "title": "Fresh Box",
+      "domain": "freshbox-eg.com",
+      "url": "https://freshbox-eg.com/",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQuWuU6QA_2mi0gH-9k6SQXrJurMbPAHWeBW5QpCwh-ug&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQuWuU6QA_2mi0gH-9k6SQXrJurMbPAHWeBW5QpCwh-ug&s=10",
+      "source": "pinterest",
+      "scout": "Offer & Action",
+      "section": "action",
+      "take": "Offer & Action reference sourced from freshbox-eg.com via SerpAPI.",
+      "special": "Real design result from freshbox-eg.com",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 90
+    },
+    {
+      "id": "find-my2eh9jw-f31d05",
+      "title": "Egypt's Big Bet on Exporting Real Estate",
+      "domain": "africa.time.com",
+      "url": "https://africa.time.com/africa/egypts-big-bet-on-exporting-real-estate/",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQw_-wARMHzqeCxCZCIN2uvbibDz71s1nmC7QY9J6Nsag&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQw_-wARMHzqeCxCZCIN2uvbibDz71s1nmC7QY9J6Nsag&s=10",
+      "source": "pinterest",
+      "scout": "Colour & Craft",
+      "section": "action",
+      "take": "Colour & Craft reference sourced from africa.time.com via SerpAPI.",
+      "special": "Real design result from TIME Africa",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 89
+    },
+    {
+      "id": "find-my2eh9jw-897270",
+      "title": "Top Vegetable Exporters from India",
+      "domain": "tradologie.com",
+      "url": "https://www.tradologie.com/blogs/top-vegetable-exporter-from-india-supplying-fresh-vegetables-worldwide/",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTPrKTxS8fsDG-HIGWcnvg-29uj6oaB7i_FDm4cHUHppg&s",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTPrKTxS8fsDG-HIGWcnvg-29uj6oaB7i_FDm4cHUHppg&s",
+      "source": "pinterest",
+      "scout": "Colour & Craft",
+      "section": "pricing",
+      "take": "Colour & Craft reference sourced from tradologie.com via SerpAPI.",
+      "special": "Real design result from Tradologie",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 88
+    },
+    {
+      "id": "find-my2eh9jw-fee3c7",
+      "title": "شركة عبد الوهاب فروتس – لتعبئة وتصدير الفواكه والخضروات",
+      "domain": "abdelwahabfruits.com",
+      "url": "https://abdelwahabfruits.com/",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSOR1xEae6LZN44oz5D8CueAAc6J-oCjpkjcbrHH3vicQ&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSOR1xEae6LZN44oz5D8CueAAc6J-oCjpkjcbrHH3vicQ&s=10",
+      "source": "pinterest",
+      "scout": "Atmosphere",
+      "section": "pricing",
+      "take": "Atmosphere reference sourced from abdelwahabfruits.com via SerpAPI.",
+      "special": "Real design result from abdelwahabfruits.com",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 87
+    },
+    {
+      "id": "find-my2eh9jw-9e7b6c",
+      "title": "Egypt Citrus Export Season 2026/27: Dates, Varieties & Guide",
+      "domain": "egyfreshzone.com",
+      "url": "https://egyfreshzone.com/egypt-citrus-export-season-2026-2027-official-launch-dates-quality-standards-and-what-importers-need-to-know/",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkT_R_1qV1NzJRocU56ZxAEKRBsDhV1D1YhQRxvwCiSw&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkT_R_1qV1NzJRocU56ZxAEKRBsDhV1D1YhQRxvwCiSw&s=10",
+      "source": "pinterest",
+      "scout": "Atmosphere",
+      "section": "hero",
+      "take": "Atmosphere reference sourced from egyfreshzone.com via SerpAPI.",
+      "special": "Real design result from Fresh Zone",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 86
+    },
+    {
+      "id": "find-my2ee0k8-bd4d26",
+      "title": "Awwwards designs, themes, templates and downloadable graphic elements on",
+      "domain": "dribbble.com",
+      "url": "https://dribbble.com/tags/awwwards",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-GyaYWGzbkFmTuM9a6Z2tWd00FYXc7-VqA5_-p4O5GA&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-GyaYWGzbkFmTuM9a6Z2tWd00FYXc7-VqA5_-p4O5GA&s=10",
+      "source": "research",
+      "scout": "Hero & Layout",
+      "section": "hero",
+      "take": "Hero & Layout reference sourced from dribbble.com via SerpAPI.",
+      "special": "Real design result from Dribbble",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 97,
+      "match": true
+    },
+    {
+      "id": "find-my2ee0k8-5dc85f",
+      "title": "Awwwards Website designs, themes, templates and downloadable graphic ele",
+      "domain": "dribbble.com",
+      "url": "https://dribbble.com/tags/awwwards-website",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQMDaS3Ve9WG_vg-a3rnvWAKTfrjSGdAZayz4uCBhdkXg&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQMDaS3Ve9WG_vg-a3rnvWAKTfrjSGdAZayz4uCBhdkXg&s=10",
+      "source": "research",
+      "scout": "Hero & Layout",
+      "section": "feel",
+      "take": "Hero & Layout reference sourced from dribbble.com via SerpAPI.",
+      "special": "Real design result from Dribbble",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 96,
+      "match": true
+    },
+    {
+      "id": "find-my2ee0k9-40efd1",
+      "title": "Browse thousands of Awwwards images for design inspiration | Dribbble",
+      "domain": "dribbble.com",
+      "url": "https://dribbble.com/search/awwwards",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSImfoI8kPZ2e9rWfc-MCA_8Q3JEpjSQq41wjV7NiBgCw&s",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSImfoI8kPZ2e9rWfc-MCA_8Q3JEpjSQq41wjV7NiBgCw&s",
+      "source": "research",
+      "scout": "Editorial Type",
+      "section": "feel",
+      "take": "Editorial Type reference sourced from dribbble.com via SerpAPI.",
+      "special": "Real design result from Dribbble",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 95,
+      "match": true
+    },
+    {
+      "id": "find-my2ee0k9-c5bd4b",
+      "title": "Landing Page - Awwwards",
+      "domain": "awwwards.com",
+      "url": "https://www.awwwards.com/inspiration/webflow-landing-page-template-clixr",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRhDxH2whEq-sdiBHcHrOmZ47xJSiKNe7oHW4pwO6hvMA&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRhDxH2whEq-sdiBHcHrOmZ47xJSiKNe7oHW4pwO6hvMA&s=10",
+      "source": "research",
+      "scout": "Editorial Type",
+      "section": "proof",
+      "take": "Editorial Type reference sourced from awwwards.com via SerpAPI.",
+      "special": "Real design result from Awwwards",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 94,
+      "match": true
+    },
+    {
+      "id": "find-my2ee0k9-308f01",
+      "title": "Awwwards designs, themes, templates and downloadable graphic elements on",
+      "domain": "dribbble.com",
+      "url": "https://dribbble.com/tags/awwwards?page=5",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQyMN5Kfww_jvHZQJ049isafiRjqxB-rg5uw-nzc0-X4Q&s",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQyMN5Kfww_jvHZQJ049isafiRjqxB-rg5uw-nzc0-X4Q&s",
+      "source": "research",
+      "scout": "Proof & Trust",
+      "section": "proof",
+      "take": "Proof & Trust reference sourced from dribbble.com via SerpAPI.",
+      "special": "Real design result from Dribbble",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 93,
+      "match": true
+    },
+    {
+      "id": "find-my2ee0k9-559425",
+      "title": "Awwward designs, themes, templates and downloadable graphic elements on ",
+      "domain": "dribbble.com",
+      "url": "https://dribbble.com/tags/awwward",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR6ANwSQgA7gXBr8ELGmstP1vC4EQnbF9pV7qZ60RpflQ&s",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR6ANwSQgA7gXBr8ELGmstP1vC4EQnbF9pV7qZ60RpflQ&s",
+      "source": "research",
+      "scout": "Proof & Trust",
+      "section": "offer",
+      "take": "Proof & Trust reference sourced from dribbble.com via SerpAPI.",
+      "special": "Real design result from Dribbble",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 92
+    },
+    {
+      "id": "find-my2ee0ka-880fd9",
+      "title": "Business Landing Page designs, themes, templates and downloadable graphi",
+      "domain": "dribbble.com",
+      "url": "https://dribbble.com/tags/business-landing-page",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIfI87Y_3jSDZvL9zWzzpYUIl0Ou5sIkaL8nT-Ro5ftg&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIfI87Y_3jSDZvL9zWzzpYUIl0Ou5sIkaL8nT-Ro5ftg&s=10",
+      "source": "research",
+      "scout": "Offer & Action",
+      "section": "offer",
+      "take": "Offer & Action reference sourced from dribbble.com via SerpAPI.",
+      "special": "Real design result from Dribbble",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 91
+    },
+    {
+      "id": "find-my2ee0ka-7af487",
+      "title": "Landing Page designs, themes, templates and downloadable graphic element",
+      "domain": "dribbble.com",
+      "url": "https://dribbble.com/tags/landing-page",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSF7Y2swxvuqqoPio2vjMPX9Cs9A9rzNtbjstMkt_guFQ&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSF7Y2swxvuqqoPio2vjMPX9Cs9A9rzNtbjstMkt_guFQ&s=10",
+      "source": "research",
+      "scout": "Offer & Action",
+      "section": "action",
+      "take": "Offer & Action reference sourced from dribbble.com via SerpAPI.",
+      "special": "Real design result from Dribbble",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 90
+    },
+    {
+      "id": "find-my2ee0ka-f25480",
+      "title": "E commerce Landing page (Awwwards) by Sanjay Billa on Dribbble",
+      "domain": "dribbble.com",
+      "url": "https://dribbble.com/shots/21290672-E-commerce-Landing-page-Awwwards",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6L9yYeQY-cNkGWK6XTVh8XsnLT1wdT2x89MKa50-UTA&s",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6L9yYeQY-cNkGWK6XTVh8XsnLT1wdT2x89MKa50-UTA&s",
+      "source": "research",
+      "scout": "Colour & Craft",
+      "section": "action",
+      "take": "Colour & Craft reference sourced from dribbble.com via SerpAPI.",
+      "special": "Real design result from Dribbble",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 89
+    },
+    {
+      "id": "find-my2ee0ka-89d8ae",
+      "title": "Landing Page Design designs, themes, templates and downloadable graphic ",
+      "domain": "dribbble.com",
+      "url": "https://dribbble.com/tags/landing-page-design",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT_TljGvtg1pfPUxXvjw9aDtG8GX0TC0U9IoN49tCv9yw&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT_TljGvtg1pfPUxXvjw9aDtG8GX0TC0U9IoN49tCv9yw&s=10",
+      "source": "research",
+      "scout": "Colour & Craft",
+      "section": "pricing",
+      "take": "Colour & Craft reference sourced from dribbble.com via SerpAPI.",
+      "special": "Real design result from Dribbble",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 88
+    },
+    {
+      "id": "find-my2ee0ka-12ec20",
+      "title": "Browse thousands of Landing Page images for design inspiration | Dribbbl",
+      "domain": "dribbble.com",
+      "url": "https://dribbble.com/search/landing-page",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT_8mnILYSPdICue4VUXDge-wOrJBO7kQrmCt9fVUOv2Q&s",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT_8mnILYSPdICue4VUXDge-wOrJBO7kQrmCt9fVUOv2Q&s",
+      "source": "research",
+      "scout": "Atmosphere",
+      "section": "pricing",
+      "take": "Atmosphere reference sourced from dribbble.com via SerpAPI.",
+      "special": "Real design result from Dribbble",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 87
+    },
+    {
+      "id": "find-my2ee0ka-538157",
+      "title": "Case Study: Website Design for Annual Awwwards | by tubik | UX Planet",
+      "domain": "uxplanet.org",
+      "url": "https://uxplanet.org/case-study-website-design-for-annual-awwwards-fbe911fcbd07",
+      "img": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRTLbxV9ToCyLbcwFCNOvu9x-8kKV6mxVrT6mvkobqNxg&s=10",
+      "thumb": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRTLbxV9ToCyLbcwFCNOvu9x-8kKV6mxVrT6mvkobqNxg&s=10",
+      "source": "research",
+      "scout": "Atmosphere",
+      "section": "hero",
+      "take": "Atmosphere reference sourced from uxplanet.org via SerpAPI.",
+      "special": "Real design result from UX Planet",
+      "palette": [
+        "#141518",
+        "#F4F1EA",
+        "#FF4F2E"
+      ],
+      "score": 86
+    }
+  ],
+  "judgePicks": [
+    "find-my2ee0k8-bd4d26",
+    "find-my2ee0k8-5dc85f",
+    "find-my2ee0k9-40efd1",
+    "find-my2ee0k9-c5bd4b",
+    "find-my2ee0k9-308f01"
+  ],
+  "loved": [
+    "find-my2eh9jv-990b9b",
+    "find-my2eh9jv-a51bf4"
+  ],
+  "dropped": [],
+  "questions": [],
+  "questionRound": 0,
+  "questionStatus": "idle",
+  "answers": [],
+  "briefText": "",
+  "briefStatus": "idle",
+  "ownUrls": [],
+  "ownShots": [],
+  "rebuild": false,
+  "builds": [],
+  "finishedAt": "2026-12-25T02:57:42.045Z"
+}
