@@ -22,7 +22,7 @@ interface StepBuildProps {
   connections?: ConnectionItem[];
 }
 
-const LANGUAGES = ['English', 'French', 'Spanish', 'German', 'Portuguese', 'Italian', 'Dutch', 'Japanese'];
+const LANGUAGES = ['English', 'Arabic', 'French', 'Spanish', 'German', 'Portuguese', 'Italian', 'Dutch', 'Japanese'];
 
 export const StepBuild: React.FC<StepBuildProps> = ({
   run,
@@ -228,7 +228,11 @@ export const StepBuild: React.FC<StepBuildProps> = ({
           <span style={{ fontSize: 12.5, fontWeight: 600 }}>Website language</span>
           <select
             value={lang}
-            onChange={(e) => setLang(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setLang(next);
+              setExtraLangs((prev) => prev.filter((x) => x !== next));
+            }}
             style={{
               padding: '6px 12px',
               borderRadius: 10,
@@ -243,6 +247,11 @@ export const StepBuild: React.FC<StepBuildProps> = ({
             ))}
           </select>
         </div>
+        {(lang === 'Arabic' || extraLangs.includes('Arabic')) && (
+          <div style={{ fontSize: 11.5, color: 'var(--accent)', marginBottom: 8 }}>
+            Arabic builds automatically use RTL layout (<code>dir=&quot;rtl&quot;</code>) and Arabic Google Fonts{extraLangs.includes('Arabic') ? ', switching direction dynamically when toggled.' : '.'}
+          </div>
+        )}
         <div style={{ fontSize: 11.5, color: 'var(--muted)', marginBottom: 6 }}>Optional extra languages (adds a switcher in the header, max 3):</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {LANGUAGES.filter((l) => l !== lang).map((l) => {

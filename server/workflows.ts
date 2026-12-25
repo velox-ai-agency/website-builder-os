@@ -957,14 +957,17 @@ function runBuildPipeline(buildId: string, opts: BuildOptions = {}): void {
       }
       if (!direction) {
         pushAct('Art director writing DIRECTION.md', 'step');
+        const isArabicPrimary = /^arabic$/i.test(current.lang);
+        const includesArabic = isArabicPrimary || current.extraLangs.some((l) => /^arabic$/i.test(l));
         const dirPrompt = `You are a senior art director. Write a concise DIRECTION.md (max 220 words) defining:
 - Visual palette (exact hex codes for background, surface, text, muted, accent)
-- Typography pairing (Google Fonts names — avoid Inter/Roboto defaults)
-- Layout rhythm and section flow
+- Typography pairing (Google Fonts names — avoid Inter/Roboto defaults${includesArabic ? '; include an authentic Arabic Google Font such as IBM Plex Sans Arabic, Cairo, Tajawal, or Noto Kufi Arabic' : ''})
+- Layout rhythm and section flow${isArabicPrimary ? ' (designed natively right-to-left / RTL)' : ''}
 - Motion tone (${opts.mode === 'motion' ? 'tactile, refined scroll reveals and smooth hover choreography' : 'subtle, purposeful transitions respecting prefers-reduced-motion'})
 
 Project: "${current.name}" (${run.type})
 Brief: "${run.briefText || run.brief}"
+Language: ${current.lang}${current.extraLangs.length ? ` (plus ${current.extraLangs.join(', ')})` : ''}
 Style choice: ${current.style === 'free' ? 'Fresh creative direction' : 'Inspired closely by the ranked references (#1 leads hero, palette & mood)'}
 Ranked references: ${current.picks.map((p, idx) => `#${idx + 1}${idx === 0 ? ' LEAD' : ''} ${p.title} (${p.palette?.join(', ') || ''})`).join('; ')}
 ${opts.notes ? `Extra notes: ${opts.notes}` : ''}
@@ -1082,10 +1085,17 @@ ${opts.mode === 'repurpose' && opts.clientName ? `Repurposing design for client:
               ? 'Use rich bespoke inline SVG art, architectural gradients, and styled visual frames for hero and feature imagery. Do NOT invent external image URLs.'
               : 'Use crisp typography, spacious grid layouts, tasteful geometric accents, and clean inline SVG emblems (no external stock URLs that break).';
 
+        const isArabicPrimary = /^arabic$/i.test(current.lang);
+        const includesArabic = isArabicPrimary || current.extraLangs.some((l) => /^arabic$/i.test(l));
+        const arabicNote = includesArabic
+          ? ' Load a refined Arabic Google Font (e.g., IBM Plex Sans Arabic, Cairo, or Tajawal) and use CSS logical properties (text-align: start, margin-inline, padding-inline) so Arabic renders natively right-to-left (RTL).'
+          : '';
         const langClause =
           current.extraLangs.length > 0
-            ? `Default visible language: ${current.lang}. Include a working language switcher button group in the header for: ${[current.lang, ...current.extraLangs].join(', ')} that switches key headings/body copy cleanly via JS.`
-            : `Write all visible copy in natural, human ${current.lang}.`;
+            ? `Default visible language: ${current.lang}${isArabicPrimary ? ' (set <html lang="ar" dir="rtl">)' : ''}. Include a working language switcher button group in the header for: ${[current.lang, ...current.extraLangs].join(', ')} that switches key headings/body copy cleanly via JS${includesArabic ? ' and dynamically sets document.documentElement.dir = (selected === "Arabic" ? "rtl" : "ltr") and document.documentElement.lang appropriately' : ''}.${arabicNote}`
+            : isArabicPrimary
+              ? `Write all visible copy in natural, modern, human Arabic. Set <html lang="ar" dir="rtl"> on the root element.${arabicNote}`
+              : `Write all visible copy in natural, human ${current.lang}.`;
 
         const modeClause =
           opts.mode === 'motion'
@@ -1116,7 +1126,7 @@ ${(run.briefText || run.brief).slice(0, 1400)}
 Visual direction (follow strictly):
 ${direction.slice(0, 1200)}
 
-Language: ${current.lang}
+Language: ${current.lang}${isArabicPrimary ? ' (Right-to-left RTL layout, Arabic typography such as IBM Plex Sans Arabic or Cairo)' : ''}
 ${opts.notes ? `Additional requests: ${opts.notes}` : ''}
 Include a sticky header, hero section, value/features section, social proof/testimonials, interactive contact or booking section, and crisp footer. Avoid generic AI clichés.`;
 
