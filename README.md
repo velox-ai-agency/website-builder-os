@@ -93,6 +93,9 @@ Idea ──► Search ──► Picks (Orbit + Rank) ──► Questions ──�
 ├── index.html                  # HTML entry point & Google Fonts
 ├── metadata.json               # App metadata & capabilities
 ├── package.json                # Scripts & dependencies
+├── install.sh                  # Linux & macOS prerequisite checker & installer
+├── install.ps1                 # Windows PowerShell installer
+├── install.bat                 # Windows double-click installer launcher
 ├── tsconfig.json               # TypeScript configuration
 ├── vite.config.ts              # Vite + React + Tailwind v4 config
 ├── .env.example                # Environment variable template
@@ -149,7 +152,41 @@ Idea ──► Search ──► Picks (Orbit + Rank) ──► Questions ──�
   - A **Cloudflare** account + API token or **Netlify** personal access token for public publishing
   - Local **`gflow-cli`** installation for automated Google Flow image generation
 
-### Installation
+### One-Command Installer (Linux, macOS & Windows)
+
+Use the bundled installer to check and install prerequisites (**Node.js 20+**, **npm**, optional **git**, and optional **`gflow-cli`**), create `.env` from `.env.example`, ensure `data/keys.json` is listed in `.gitignore`, install dependencies, and build the app.
+
+#### Linux & macOS
+```bash
+chmod +x install.sh
+./install.sh
+```
+
+Useful flags:
+```bash
+./install.sh --check-only   # Verify prerequisites only (no changes)
+./install.sh --with-gflow   # Also install uv + gflow-cli for Google Flow
+./install.sh --no-build     # Skip production build step
+./install.sh --start        # Start the dev server after installing
+./install.sh --yes          # Auto-confirm prerequisite installs
+```
+
+#### Windows (PowerShell)
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+Or double-click **`install.bat`** from File Explorer / Command Prompt.
+
+Useful flags:
+```powershell
+.\install.ps1 -CheckOnly    # Verify prerequisites only (no changes)
+.\install.ps1 -WithGflow    # Also install uv + gflow-cli for Google Flow
+.\install.ps1 -NoBuild      # Skip production build step
+.\install.ps1 -Start        # Start the dev server after installing
+.\install.ps1 -Yes          # Auto-confirm prerequisite installs
+```
+
+### Manual Installation
 
 ```bash
 git clone <your-repo-url>
