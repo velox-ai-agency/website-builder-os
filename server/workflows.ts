@@ -23,7 +23,7 @@ import {
   readSerpCache,
   writeSerpCache,
 } from './store.ts';
-import { askJson, askText, DEFAULT_AI_TIMEOUT_MS, hasGeminiKey, sanitizeError, stripHtmlFence } from './ai.ts';
+import { askJson, askText, hasGeminiKey, sanitizeError, stripHtmlFence } from './ai.ts';
 import { saveSpecimenSvg, generateSpecimenSvg } from './svgCards.ts';
 import { buildGflowCommand, runGflowImage } from './gflow.ts';
 import { generateWithStitch } from './stitch.ts';
@@ -44,6 +44,7 @@ import type {
   PhotoMode,
 } from '../src/types.ts';
 
+const SITE_GENERATION_TIMEOUT_MS = 480_000;
 const activeControllers = new Map<string, { stopped: boolean }>();
 
 function newController(key: string) {
@@ -1194,7 +1195,7 @@ ${stitchHtml.slice(0, 26000)}`;
           try {
             const polished = await askText(sitePrompt, {
               model: settings.model,
-              timeoutMs: DEFAULT_AI_TIMEOUT_MS + 60_000,
+              timeoutMs: SITE_GENERATION_TIMEOUT_MS,
               systemInstruction:
                 'Polish the provided Google Stitch HTML cleanly without losing its visual design. Output strictly raw HTML starting with <!doctype html>. No markdown fences.',
             });
@@ -1231,7 +1232,7 @@ ${existingHtml ? `\nBase HTML to revise:\n${existingHtml}` : ''}`;
 
           const rawHtml = await askText(sitePrompt, {
             model: settings.model,
-            timeoutMs: DEFAULT_AI_TIMEOUT_MS + 60_000,
+            timeoutMs: SITE_GENERATION_TIMEOUT_MS,
             systemInstruction:
               'You are an award-winning web designer and front-end engineer. Output strictly a single complete HTML document starting with <!doctype html> with exquisite typography, spacing, responsiveness, and subtle interactions. No markdown fences or commentary.',
           });

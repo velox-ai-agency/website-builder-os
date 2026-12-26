@@ -43,7 +43,7 @@ function buildChatCompletionsUrl(baseUrl: string): string {
 
 export function getActiveAiProvider(): { provider: AiProviderId; model: string; label: string } {
   const keys = getKeys();
-  const provider = keys.activeAiProvider || 'gemini';
+  const provider = keys.activeAiProvider || 'llm';
   if (provider === 'hermes' && (keys.hermesBaseUrl || 'http://127.0.0.1:8642/v1')) {
     return {
       provider: 'hermes',
@@ -126,8 +126,9 @@ const REPETITION_TAIL_WINDOW = 6000;
 const REPETITION_CHECK_INTERVAL = 120;
 
 /**
- * Detects a degenerate repetition loop at the tail of streamed model output:
- * a 200+ char non-trivial block repeating 3+ times consecutively.
+ * Detects a degenerate repetition loop near the tail of streamed model output:
+ * a 200+ char non-trivial block repeating 3+ times consecutively, even when
+ * trailing characters follow the repeated block.
  */
 export function detectRepetitionLoop(text: string): number | null {
   const minLen = REPETITION_MIN_BLOCK * REPETITION_MIN_REPEATS;
@@ -135,27 +136,31 @@ export function detectRepetitionLoop(text: string): number | null {
 
   const tail = text.length > REPETITION_TAIL_WINDOW ? text.slice(-REPETITION_TAIL_WINDOW) : text;
   const tLen = tail.length;
-  const anchor = tail.slice(tLen - REPETITION_MIN_BLOCK);
+  const minEnd = Math.max(minLen, tLen - REPETITION_MIN_BLOCK);
 
-  let searchFrom = tLen - REPETITION_MIN_BLOCK - 1;
-  for (let tries = 0; tries < 6 && searchFrom >= 0; tries++) {
-    const prevIdx = tail.lastIndexOf(anchor, searchFrom);
-    if (prevIdx < 0) break;
+  for (let end = tLen; end >= minEnd; end--) {
+    const anchorStart = end - REPETITION_MIN_BLOCK;
+    const anchor = tail.slice(anchorStart, end);
+    let searchFrom = anchorStart - REPETITION_MIN_BLOCK;
+    for (let tries = 0; tries < 6 && searchFrom >= 0; tries++) {
+      const prevIdx = tail.lastIndexOf(anchor, searchFrom);
+      if (prevIdx < 0) break;
 
-    const period = tLen - REPETITION_MIN_BLOCK - prevIdx;
-    if (period >= REPETITION_MIN_BLOCK && tLen >= period * REPETITION_MIN_REPEATS) {
-      const b1 = tail.slice(tLen - period);
-      const b2 = tail.slice(tLen - period * 2, tLen - period);
-      const b3 = tail.slice(tLen - period * 3, tLen - period * 2);
-      if (b1 === b2 && b2 === b3) {
-        // Ignore trivial separator banners (e.g. repeated spaces, dashes, or equals)
-        const trimmed = b1.trim();
-        if (trimmed.length >= 60 && new Set(trimmed).size >= 6) {
-          return period;
+      const period = anchorStart - prevIdx;
+      if (period >= REPETITION_MIN_BLOCK && end >= period * REPETITION_MIN_REPEATS) {
+        const b1 = tail.slice(end - period, end);
+        const b2 = tail.slice(end - period * 2, end - period);
+        const b3 = tail.slice(end - period * 3, end - period * 2);
+        if (b1 === b2 && b2 === b3) {
+          // Ignore trivial separator banners (e.g. repeated spaces, dashes, or equals)
+          const trimmed = b1.trim();
+          if (trimmed.length >= 60 && new Set(trimmed).size >= 6) {
+            return period;
+          }
         }
       }
+      searchFrom = prevIdx - 1;
     }
-    searchFrom = prevIdx - 1;
   }
   return null;
 }
@@ -477,7 +482,7 @@ export async function listOpenAICompatibleModels(opts: {
 
 function getProviderOrder(): AiProviderId[] {
   const keys = getKeys();
-  const primary: AiProviderId = keys.activeAiProvider || 'gemini';
+  const primary: AiProviderId = keys.activeAiProvider || 'llm';
   const configured: AiProviderId[] = [];
   if (hasGeminiKey()) configured.push('gemini');
   if (keys.llmBaseUrl && keys.llmBaseUrl.trim()) configured.push('llm');
