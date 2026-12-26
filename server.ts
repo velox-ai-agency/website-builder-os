@@ -35,15 +35,29 @@ import {
   resolveSafe,
 } from './server/store.ts';
 import {
+  askText,
   hasGeminiKey,
   listOpenAICompatibleModels,
   sanitizeError,
+  stripHtmlFence,
   testOpenAICompatible,
   validateHttpBaseUrl,
   type AiProviderId,
 } from './server/ai.ts';
 import { extractBrandKit } from './server/brandKit.ts';
-import { deployToCloudflarePages, slugifyCfProject, verifyCloudflareToken } from './server/cloudflare.ts';
+import {
+  auditSiteSeo,
+  buildSeoPromptClause,
+  generateSeoFiles,
+  refreshCanonicalInHtml,
+  resolveBaseUrl,
+} from './server/seo.ts';
+import {
+  addCloudflareCustomDomain,
+  deployToCloudflarePages,
+  slugifyCfProject,
+  verifyCloudflareToken,
+} from './server/cloudflare.ts';
 import { detectGflow, validateGflowBin, type GflowStatus } from './server/gflow.ts';
 import { verifyStitchApiKey } from './server/stitch.ts';
 import { buildZip } from './server/zip.ts';
@@ -1129,11 +1143,22 @@ app.post('/api/websites/:id/publish', async (req, res) => {
     if (target === 'cloudflare') {
       const prefix = keys.cloudflareProject ? `${keys.cloudflareProject}-` : '';
       const projectName = build.cloudflareProject || slugifyCfProject(`${prefix}${build.name}-v${build.ver}`);
+      const targetUrl = build.cloudflareDomain
+        ? `https://${build.cloudflareDomain}`
+        : `https://${projectName}.pages.dev`;
+      if (build.seoEnabled !== false) {
+        refreshCanonicalInHtml(path.join(siteDir, 'index.html'), targetUrl);
+        generateSeoFiles({ siteDir, build, brief: getRun(build.runId)?.brief, baseUrl: targetUrl });
+      }
+      const refreshedEntries = fs
+        .readdirSync(siteDir)
+        .filter((f) => fs.statSync(path.join(siteDir, f)).isFile())
+        .map((f) => ({ name: f, data: fs.readFileSync(path.join(siteDir, f)) }));
       const cf = await deployToCloudflarePages({
         accountId: keys.cloudflareAccountId!,
         token: keys.cloudflareToken!,
         projectName,
-        files: entries,
+        files: refreshedEntries,
       });
       build.cloudflareUrl = cf.url;
       build.cloudflareProject = cf.projectName;
@@ -1167,6 +1192,42 @@ app.post('/api/websites/:id/publish', async (req, res) => {
   }
 });
 
+app.post('/api/websites/:id/domain', async (req, res) => {
+  const build = getBuild(req.params.id);
+  if (!build) {
+    res.status(404).json({ error: 'Website not found' });
+    return;
+  }
+  const keys = getKeys();
+  if (!keys.cloudflareAccountId || !keys.cloudflareToken) {
+    res.status(400).json({ error: 'Connect Cloudflare Pages in Connections first.' });
+    return;
+  }
+  if (!build.cloudflareProject) {
+    res.status(400).json({ error: 'Publish this website to Cloudflare Pages before attaching a custom domain.' });
+    return;
+  }
+  try {
+    const result = await addCloudflareCustomDomain({
+      accountId: keys.cloudflareAccountId,
+      token: keys.cloudflareToken,
+      projectName: build.cloudflareProject,
+      domain: String(req.body?.domain || ''),
+    });
+    build.cloudflareDomain = result.domain;
+    saveBuild(build);
+    const siteDir = path.join(SITES_DIR, safeId(build.lead), `v${build.ver}`);
+    if (fs.existsSync(siteDir)) {
+      const domainUrl = `https://${result.domain}`;
+      refreshCanonicalInHtml(path.join(siteDir, 'index.html'), domainUrl);
+      generateSeoFiles({ siteDir, build, brief: getRun(build.runId)?.brief, baseUrl: domainUrl });
+    }
+    res.json({ ok: true, ...result, build });
+  } catch (err) {
+    res.status(400).json({ error: sanitizeError(err) });
+  }
+});
+
 app.post('/api/websites/:id/unlink', (req, res) => {
   const build = getBuild(req.params.id);
   if (!build) {
@@ -1177,6 +1238,7 @@ app.post('/api/websites/:id/unlink', (req, res) => {
   build.netlifySiteId = undefined;
   build.cloudflareUrl = undefined;
   build.cloudflareProject = undefined;
+  build.cloudflareDomain = undefined;
   saveBuild(build);
   res.json({ ok: true, build });
 });
@@ -1282,8 +1344,80 @@ app.get('/api/websites/:id/story', (req, res) => {
         return undefined;
       }
     })(),
+    seoReport: (() => {
+      try {
+        const siteDir = path.join(SITES_DIR, safeId(build.lead), `v${build.ver}`);
+        return auditSiteSeo(siteDir, build);
+      } catch {
+        return undefined;
+      }
+    })(),
   };
   res.json({ story });
+});
+
+app.post('/api/websites/:id/seo', async (req, res) => {
+  const build = getBuild(req.params.id);
+  if (!build) {
+    res.status(404).json({ error: 'Website not found' });
+    return;
+  }
+  const siteDir = path.join(SITES_DIR, safeId(build.lead), `v${build.ver}`);
+  const htmlPath = path.join(siteDir, 'index.html');
+  if (!fs.existsSync(htmlPath)) {
+    res.status(404).json({ error: 'Website HTML file not found on disk.' });
+    return;
+  }
+  if (typeof req.body?.keyword === 'string') build.seoKeyword = req.body.keyword.trim() || undefined;
+  if (typeof req.body?.location === 'string') build.seoLocation = req.body.location.trim() || undefined;
+  build.seoEnabled = true;
+  saveBuild(build);
+
+  const run = getRun(build.runId);
+  const baseUrl = resolveBaseUrl(build, `${req.protocol}://${req.get('host')}`);
+
+  if (req.body?.filesOnly) {
+    refreshCanonicalInHtml(htmlPath, baseUrl);
+    generateSeoFiles({ siteDir, build, brief: run?.brief, baseUrl });
+    res.json({ ok: true, build, seoReport: auditSiteSeo(siteDir, build) });
+    return;
+  }
+
+  try {
+    const existingHtml = fs.readFileSync(htmlPath, 'utf8');
+    const seoClause = buildSeoPromptClause({
+      enabled: true,
+      brandName: build.name,
+      kind: build.kind || run?.type,
+      lang: build.lang || 'English',
+      keyword: build.seoKeyword,
+      location: build.seoLocation,
+    });
+    const prompt = `Upgrade this existing HTML website for full SEO and AEO while preserving its exact visual design, layout, palette, typography, and interactive scripts.
+
+${seoClause}
+
+Return ONLY raw HTML starting with <!doctype html> and ending with </html>.
+
+Current HTML:
+${existingHtml.slice(0, 32000)}`;
+
+    const upgradedRaw = await askText(prompt, {
+      model: getSettings().model,
+      systemInstruction:
+        'You are a senior technical SEO and AEO engineer. Keep the design identical while injecting complete meta tags, OpenGraph/Twitter tags, semantic landmarks, a concise quick-answer summary, a question-based FAQ section, and valid Schema.org JSON-LD (entity + FAQPage). Output strictly raw HTML starting with <!doctype html>.',
+    });
+    const upgraded = stripHtmlFence(upgradedRaw);
+    if (!upgraded.toLowerCase().includes('<html') && !upgraded.toLowerCase().includes('<body')) {
+      throw new Error('Model did not return valid HTML.');
+    }
+    fs.writeFileSync(htmlPath, upgraded, 'utf8');
+    refreshCanonicalInHtml(htmlPath, baseUrl);
+    generateSeoFiles({ siteDir, build, brief: run?.brief, baseUrl });
+    res.json({ ok: true, build, seoReport: auditSiteSeo(siteDir, build) });
+  } catch (err) {
+    res.status(500).json({ error: sanitizeError(err) });
+  }
 });
 
 app.post('/api/designs/save', (req, res) => {

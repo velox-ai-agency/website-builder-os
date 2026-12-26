@@ -15,6 +15,9 @@ interface StepBuildProps {
     ownPhotos: string[];
     source: 'picks' | 'research';
     useStitch?: boolean;
+    seoEnabled?: boolean;
+    seoKeyword?: string;
+    seoLocation?: string;
   }) => Promise<void>;
   onUploadPhoto: (dataUrl: string, name: string) => Promise<string>;
   onNotify: (msg: string, error?: boolean) => void;
@@ -49,6 +52,9 @@ export const StepBuild: React.FC<StepBuildProps> = ({
   const [extraLangs, setExtraLangs] = useState<string[]>(run.buildDefaults?.extraLangs || []);
   const [notes, setNotes] = useState<string>(run.buildDefaults?.notes || '');
   const [ownPhotos, setOwnPhotos] = useState<string[]>([]);
+  const [seoEnabled, setSeoEnabled] = useState<boolean>(run.buildDefaults?.seoEnabled !== false);
+  const [seoKeyword, setSeoKeyword] = useState<string>(run.buildDefaults?.seoKeyword || '');
+  const [seoLocation, setSeoLocation] = useState<string>(run.buildDefaults?.seoLocation || '');
   const [notesOpen, setNotesOpen] = useState(false);
   const [source, setSource] = useState<'picks' | 'research'>('picks');
   const [building, setBuilding] = useState(false);
@@ -83,7 +89,20 @@ export const StepBuild: React.FC<StepBuildProps> = ({
   const launch = async () => {
     setBuilding(true);
     try {
-      await onStartBuild({ style, photos, lang, extraLangs, notes, c21, ownPhotos, source, useStitch: stitchConnected ? useStitch : false });
+      await onStartBuild({
+        style,
+        photos,
+        lang,
+        extraLangs,
+        notes,
+        c21,
+        ownPhotos,
+        source,
+        useStitch: stitchConnected ? useStitch : false,
+        seoEnabled,
+        seoKeyword: seoKeyword.trim() || undefined,
+        seoLocation: seoLocation.trim() || undefined,
+      });
     } finally {
       setBuilding(false);
     }
@@ -276,6 +295,60 @@ export const StepBuild: React.FC<StepBuildProps> = ({
             );
           })}
         </div>
+      </div>
+
+      {/* SEO & AEO Pack */}
+      <div
+        style={{
+          marginBottom: 16,
+          padding: 15,
+          borderRadius: 14,
+          border: seoEnabled ? '1.5px solid color-mix(in srgb, var(--accent) 45%, var(--line))' : '1px solid var(--line)',
+          background: seoEnabled ? 'color-mix(in srgb, var(--accent) 6%, var(--raised))' : 'var(--raised)',
+        }}
+      >
+        <label style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, cursor: 'pointer' }}>
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+              <input type="checkbox" checked={seoEnabled} onChange={(e) => setSeoEnabled(e.target.checked)} />
+              SEO &amp; AEO Pack
+              <span style={{ fontSize: 9.5, fontFamily: 'Geist Mono, monospace', fontWeight: 700, color: '#1F9D55', background: 'color-mix(in srgb, #1F9D55 15%, transparent)', padding: '1px 6px', borderRadius: 999 }}>
+                DEFAULT ON
+              </span>
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 3 }}>
+              Adds meta tags, OpenGraph/Twitter cards, Schema.org JSON-LD, FAQ answer blocks, plus <code>robots.txt</code>, <code>sitemap.xml</code>, and <code>llms.txt</code>.
+            </div>
+          </div>
+        </label>
+        {seoEnabled && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10, marginTop: 12 }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--muted)', marginBottom: 4 }}>
+                Target keyword (optional)
+              </label>
+              <input
+                type="text"
+                value={seoKeyword}
+                onChange={(e) => setSeoKeyword(e.target.value)}
+                placeholder="e.g. fresh citrus exporter, boutique bakery"
+                style={{ width: '100%', padding: '8px 11px', borderRadius: 10, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--text)', fontSize: 12.5 }}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--muted)', marginBottom: 4 }}>
+                Location / market (optional)
+              </label>
+              <input
+                type="text"
+                value={seoLocation}
+                onChange={(e) => setSeoLocation(e.target.value)}
+                placeholder="e.g. Cairo, Egypt · London, UK"
+                style={{ width: '100%', padding: '8px 11px', borderRadius: 10, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--text)', fontSize: 12.5 }}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Extra options */}

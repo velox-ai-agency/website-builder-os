@@ -364,7 +364,15 @@ export default function App() {
 
       <main style={{ flex: 1 }}>
         {storyData ? (
-          <StoryView story={storyData} onBack={() => setStoryData(null)} onNotify={notify} />
+          <StoryView
+            story={storyData}
+            onBack={() => setStoryData(null)}
+            onNotify={notify}
+            onUpdateStory={(next) => {
+              setStoryData(next);
+              updateBuildLocal(next.build);
+            }}
+          />
         ) : tab === 'design' ? (
           <div className="workspace-layout with-journey" style={{ maxWidth: 1380, margin: '0 auto', padding: '24px 20px 90px', display: 'grid', gridTemplateColumns: 'minmax(290px, 420px) minmax(0, 1fr)', gap: 28, alignItems: 'start' }}>
             <OrbitStage

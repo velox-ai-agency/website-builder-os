@@ -1,17 +1,49 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Copy, ChevronDown, ChevronUp, ExternalLink, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  Copy,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Sparkles,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  RefreshCw,
+} from 'lucide-react';
 import { LiveSiteFrame } from './LiveSiteFrame';
+import { api } from '../lib/api';
 import type { StoryData } from '../types';
 
 interface StoryViewProps {
   story: StoryData;
   onBack: () => void;
   onNotify: (msg: string, error?: boolean) => void;
+  onUpdateStory?: (next: StoryData) => void;
 }
 
-export const StoryView: React.FC<StoryViewProps> = ({ story, onBack, onNotify }) => {
+export const StoryView: React.FC<StoryViewProps> = ({ story, onBack, onNotify, onUpdateStory }) => {
   const [promptsOpen, setPromptsOpen] = useState(false);
   const [stitchCompareMode, setStitchCompareMode] = useState<'split' | 'stitch' | 'live'>('split');
+  const [seoBusy, setSeoBusy] = useState<'none' | 'files' | 'ai'>('none');
+  const [activeSeoFile, setActiveSeoFile] = useState<'robots' | 'sitemap' | 'llms' | null>(null);
+
+  const runSeoAction = async (filesOnly: boolean) => {
+    setSeoBusy(filesOnly ? 'files' : 'ai');
+    try {
+      const res = await api.optimizeWebsiteSeo(story.build.id, { filesOnly });
+      onUpdateStory?.({ ...story, build: res.build, seoReport: res.seoReport });
+      onNotify(
+        filesOnly
+          ? `Crawl files refreshed (SEO/AEO score: ${res.seoReport.score}/100)`
+          : `SEO & AEO upgraded (score: ${res.seoReport.score}/100)`
+      );
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'SEO optimization failed', true);
+    } finally {
+      setSeoBusy('none');
+    }
+  };
 
   const copy = async (text: string, label: string) => {
     try {
@@ -305,6 +337,145 @@ export const StoryView: React.FC<StoryViewProps> = ({ story, onBack, onNotify })
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* Step 8: SEO & AEO Scorecard */}
+      {story.seoReport && (
+        <section style={{ padding: 20, borderRadius: 16, border: '1px solid var(--line)', background: 'var(--surface)', marginBottom: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+            <div>
+              <div style={{ fontSize: 11, fontFamily: 'Geist Mono, monospace', color: 'var(--accent)', fontWeight: 600, marginBottom: 2 }}>
+                08 · SEO &amp; AEO SCORECARD
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
+                Search metadata, Schema.org JSON-LD, FAQ answer readiness, and AI crawler files.
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span
+                style={{
+                  fontSize: 16,
+                  fontWeight: 700,
+                  fontFamily: 'Geist Mono, monospace',
+                  color: story.seoReport.score >= 85 ? '#1F9D55' : story.seoReport.score >= 60 ? '#D97706' : '#DC2626',
+                }}
+              >
+                {story.seoReport.score}/100
+              </span>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ fontSize: 12, padding: '5px 10px' }}
+                disabled={seoBusy !== 'none'}
+                onClick={() => runSeoAction(true)}
+              >
+                <RefreshCw size={12} className={seoBusy === 'files' ? 'animate-spin' : undefined} />
+                {seoBusy === 'files' ? 'Refreshing...' : 'Refresh files'}
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ fontSize: 12, padding: '5px 11px' }}
+                disabled={seoBusy !== 'none'}
+                onClick={() => runSeoAction(false)}
+              >
+                <Sparkles size={12} />
+                {seoBusy === 'ai' ? 'Optimizing...' : 'Optimize SEO & AEO'}
+              </button>
+            </div>
+          </div>
+
+          <div style={{ height: 6, borderRadius: 99, background: 'var(--line)', overflow: 'hidden', marginBottom: 14 }}>
+            <div
+              style={{
+                width: `${story.seoReport.score}%`,
+                height: '100%',
+                background: story.seoReport.score >= 85 ? '#1F9D55' : story.seoReport.score >= 60 ? '#D97706' : '#DC2626',
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 8, marginBottom: 14 }}>
+            {story.seoReport.checks.map((chk) => {
+              const Icon = chk.status === 'pass' ? CheckCircle2 : chk.status === 'warn' ? AlertTriangle : XCircle;
+              const col = chk.status === 'pass' ? '#1F9D55' : chk.status === 'warn' ? '#D97706' : '#DC2626';
+              return (
+                <div
+                  key={chk.id}
+                  style={{
+                    padding: '9px 11px',
+                    borderRadius: 10,
+                    border: '1px solid var(--line)',
+                    background: 'var(--raised)',
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 8,
+                  }}
+                >
+                  <Icon size={14} color={col} style={{ flexShrink: 0, marginTop: 2 }} />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span>{chk.label}</span>
+                      <span style={{ fontSize: 9.5, fontFamily: 'Geist Mono, monospace', color: 'var(--muted)', textTransform: 'uppercase' }}>
+                        {chk.category}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 2, wordBreak: 'break-word' }}>{chk.detail}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Generated Crawl Files */}
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            {([
+              { key: 'robots' as const, label: 'robots.txt', content: story.seoReport.robotsContent, url: story.seoReport.robotsUrl },
+              { key: 'sitemap' as const, label: 'sitemap.xml', content: story.seoReport.sitemapContent, url: story.seoReport.sitemapUrl },
+              { key: 'llms' as const, label: 'llms.txt', content: story.seoReport.llmsContent, url: story.seoReport.llmsUrl },
+            ]).map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                className={activeSeoFile === f.key ? 'btn-primary' : 'btn-secondary'}
+                style={{ fontSize: 11.5, padding: '4px 10px', fontFamily: 'Geist Mono, monospace', opacity: f.content ? 1 : 0.55 }}
+                disabled={!f.content}
+                onClick={() => setActiveSeoFile((cur) => (cur === f.key ? null : f.key))}
+              >
+                {f.content ? '✓ ' : '— '}{f.label}
+              </button>
+            ))}
+          </div>
+
+          {activeSeoFile && (() => {
+            const fileMap = {
+              robots: { label: 'robots.txt', content: story.seoReport!.robotsContent || '', url: story.seoReport!.robotsUrl },
+              sitemap: { label: 'sitemap.xml', content: story.seoReport!.sitemapContent || '', url: story.seoReport!.sitemapUrl },
+              llms: { label: 'llms.txt', content: story.seoReport!.llmsContent || '', url: story.seoReport!.llmsUrl },
+            };
+            const cur = fileMap[activeSeoFile];
+            return (
+              <div style={{ marginTop: 10, padding: 12, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--raised)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 8, flexWrap: 'wrap' }}>
+                  <strong style={{ fontSize: 12, fontFamily: 'Geist Mono, monospace' }}>{cur.label}</strong>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button type="button" className="btn-ghost" style={{ fontSize: 11.5, padding: '3px 8px' }} onClick={() => copy(cur.content, cur.label)}>
+                      <Copy size={11} /> Copy
+                    </button>
+                    {cur.url && (
+                      <a href={cur.url} target="_blank" rel="noopener noreferrer" className="btn-ghost" style={{ fontSize: 11.5, padding: '3px 8px', textDecoration: 'none' }}>
+                        Open <ExternalLink size={11} />
+                      </a>
+                    )}
+                  </div>
+                </div>
+                <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'Geist Mono, monospace', fontSize: 11.5, lineHeight: 1.5, color: 'var(--muted)' }}>
+                  {cur.content}
+                </pre>
+              </div>
+            );
+          })()}
         </section>
       )}
 

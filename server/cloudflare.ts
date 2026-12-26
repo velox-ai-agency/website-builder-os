@@ -147,6 +147,7 @@ export async function deployToCloudflarePages(opts: {
   // 5. Finalize deployment (manifest MUST be a plain text field, not a file blob)
   const form = new FormData();
   form.append('manifest', JSON.stringify(manifest));
+  form.append('branch', 'main');
   const depRes = await fetch(`${CF_API}/accounts/${acct}/pages/projects/${proj}/deployments`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
@@ -160,10 +161,67 @@ export async function deployToCloudflarePages(opts: {
   const depJson = (await depRes.json()) as {
     result?: { id?: string; url?: string; aliases?: string[] };
   };
-  const liveUrl = depJson.result?.aliases?.[0] || depJson.result?.url || `https://${projectName}.pages.dev`;
+  const liveUrl = depJson.result?.aliases?.[0] || `https://${projectName}.pages.dev`;
   return {
     url: liveUrl,
     projectName,
     deploymentId: depJson.result?.id,
+  };
+}
+
+export function normalizeCustomDomain(raw: string): string {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/.*$/, '')
+    .replace(/:\d+$/, '')
+    .toLowerCase();
+  if (!cleaned) {
+    throw new Error('Enter a domain name (for example: client.com or www.client.com).');
+  }
+  if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(cleaned)) {
+    throw new Error('Enter a valid domain name without paths or spaces.');
+  }
+  return cleaned;
+}
+
+export async function addCloudflareCustomDomain(opts: {
+  accountId: string;
+  token: string;
+  projectName: string;
+  domain: string;
+}): Promise<{ domain: string; status: string; cnameTarget: string }> {
+  const acct = encodeURIComponent(opts.accountId.trim());
+  const projectName = slugifyCfProject(opts.projectName);
+  const proj = encodeURIComponent(projectName);
+  const domain = normalizeCustomDomain(opts.domain);
+  const cnameTarget = `${projectName}.pages.dev`;
+
+  const r = await fetch(`${CF_API}/accounts/${acct}/pages/projects/${proj}/domains`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${opts.token.trim()}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ name: domain }),
+    signal: AbortSignal.timeout(15000),
+  });
+  const json = (await r.json().catch(() => ({}))) as {
+    success?: boolean;
+    result?: { name?: string; status?: string };
+    errors?: { code?: number; message?: string }[];
+  };
+  if (!r.ok || !json.success) {
+    const msg = json.errors?.[0]?.message || `Could not attach custom domain (HTTP ${r.status}).`;
+    // If domain is already added to this project, surface it gracefully
+    if (/already|exists/i.test(msg)) {
+      return { domain, status: 'pending', cnameTarget };
+    }
+    throw new Error(msg);
+  }
+  return {
+    domain: json.result?.name || domain,
+    status: json.result?.status || 'pending',
+    cnameTarget,
   };
 }

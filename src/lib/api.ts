@@ -196,6 +196,11 @@ export const api = {
       `/api/websites/${encodeURIComponent(id)}/publish`,
       { method: 'POST', body: JSON.stringify({ provider }) }
     ),
+  attachCloudflareDomain: (id: string, domain: string) =>
+    req<{ ok: boolean; domain: string; status: string; cnameTarget: string; build: WebsiteBuild }>(
+      `/api/websites/${encodeURIComponent(id)}/domain`,
+      { method: 'POST', body: JSON.stringify({ domain }) }
+    ),
   unlinkWebsite: (id: string) => req<{ ok: boolean; build: WebsiteBuild }>(`/api/websites/${encodeURIComponent(id)}/unlink`, { method: 'POST' }),
   toggleSaveDesign: (buildId: string) =>
     req<{ savedDesigns: { id: string; buildId: string; savedAt: string }[]; saved: boolean }>('/api/designs/save', {
@@ -205,6 +210,11 @@ export const api = {
   writeEmail: (payload: { buildId: string; recipientName?: string; price?: string; currency?: string; cadence?: string; note?: string; link?: string; saveToClientId?: string }) =>
     req<{ subject: string; body: string; savedClient?: ClientRecord }>('/api/websites/email', { method: 'POST', body: JSON.stringify(payload) }),
   getStory: (id: string) => req<{ story: StoryData }>(`/api/websites/${encodeURIComponent(id)}/story`),
+  optimizeWebsiteSeo: (id: string, payload?: { filesOnly?: boolean; keyword?: string; location?: string }) =>
+    req<{ ok: boolean; build: WebsiteBuild; seoReport: import('../types').SeoAuditReport }>(
+      `/api/websites/${encodeURIComponent(id)}/seo`,
+      { method: 'POST', body: JSON.stringify(payload || {}) }
+    ),
   deleteWebsite: (id: string) => req<{ ok: boolean }>(`/api/websites/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   bulkDeleteWebsites: (ids: string[]) =>
     req<{ ok: boolean; count: number }>('/api/websites/bulk-delete', { method: 'POST', body: JSON.stringify({ ids }) }),

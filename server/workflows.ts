@@ -27,6 +27,7 @@ import { askJson, askText, hasGeminiKey, sanitizeError, stripHtmlFence } from '.
 import { saveSpecimenSvg, generateSpecimenSvg } from './svgCards.ts';
 import { buildGflowCommand, runGflowImage } from './gflow.ts';
 import { generateWithStitch } from './stitch.ts';
+import { buildSeoPromptClause, generateSeoFiles } from './seo.ts';
 import type {
   Run,
   Find,
@@ -791,6 +792,9 @@ export interface BuildOptions {
   clientId?: string;
   source?: 'picks' | 'research';
   useStitch?: boolean;
+  seoEnabled?: boolean;
+  seoKeyword?: string;
+  seoLocation?: string;
 }
 
 export function startBuildRun(runId: string, opts: BuildOptions = {}): WebsiteBuild | null {
@@ -852,6 +856,9 @@ export function startBuildRun(runId: string, opts: BuildOptions = {}): WebsiteBu
     provider: settings.provider || 'Gemini',
     kind: run.type,
     sources: run.sources,
+    seoEnabled: opts.seoEnabled !== false,
+    seoKeyword: opts.seoKeyword?.trim() || run.buildDefaults?.seoKeyword || undefined,
+    seoLocation: opts.seoLocation?.trim() || opts.clientCity || run.buildDefaults?.seoLocation || undefined,
   };
 
   saveBuild(build);
@@ -1096,6 +1103,14 @@ ${opts.mode === 'repurpose' && opts.clientName ? `Repurposing design for client:
             : isArabicPrimary
               ? `Write all visible copy in natural, modern, human Arabic. Set <html lang="ar" dir="rtl"> on the root element.${arabicNote}`
               : `Write all visible copy in natural, human ${current.lang}.`;
+        const seoClause = buildSeoPromptClause({
+          enabled: current.seoEnabled !== false,
+          brandName: current.name,
+          kind: run.type,
+          lang: current.lang,
+          keyword: current.seoKeyword,
+          location: current.seoLocation,
+        });
 
         const modeClause =
           opts.mode === 'motion'
@@ -1172,7 +1187,7 @@ Keep the visual design, layout, colors, and typography faithful to Stitch, while
 - ${photoClause}
 - ${langClause}
 - No em-dashes (—) or cliché AI filler words
-- Return ONLY raw HTML starting with <!doctype html> and ending with </html>.
+${seoClause ? `\n${seoClause}\n` : ''}- Return ONLY raw HTML starting with <!doctype html> and ending with </html>.
 
 Google Stitch HTML:
 ${stitchHtml.slice(0, 26000)}`;
@@ -1209,6 +1224,7 @@ Requirements:
 - ${photoClause}
 - ${langClause}
 - ${modeClause}
+${seoClause ? `\n${seoClause}` : ''}
 ${opts.notes && opts.mode !== 'changes' ? `Additional requests: ${opts.notes}` : ''}
 ${existingHtml ? `\nBase HTML to revise:\n${existingHtml}` : ''}`;
 
@@ -1238,6 +1254,19 @@ ${existingHtml ? `\nBase HTML to revise:\n${existingHtml}` : ''}`;
           variant: ver % 4,
         });
         fs.writeFileSync(coverPath, coverSvg, 'utf8');
+      }
+
+      if (current.seoEnabled !== false) {
+        try {
+          generateSeoFiles({
+            siteDir,
+            build: current,
+            brief: run.briefText || run.brief,
+          });
+          pushAct('Generated SEO/AEO files (robots.txt, sitemap.xml, llms.txt)', 'done');
+        } catch (seoErr) {
+          pushAct(`SEO files skipped (${sanitizeError(seoErr)})`, 'warn');
+        }
       }
 
       // Step 3: Copy check & design suggestions

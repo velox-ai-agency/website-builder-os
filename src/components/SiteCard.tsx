@@ -18,7 +18,7 @@ import {
   Image as ImageIcon,
   RotateCw,
 } from 'lucide-react';
-import { relTime } from '../lib/api';
+import { api, relTime } from '../lib/api';
 import { LiveSiteFrame } from './LiveSiteFrame';
 import type { WebsiteBuild } from '../types';
 
@@ -66,6 +66,11 @@ export const SiteCard: React.FC<SiteCardProps> = ({
   onNotify,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [domainOpen, setDomainOpen] = useState(false);
+  const [domainInput, setDomainInput] = useState(build.cloudflareDomain || '');
+  const [domainSaving, setDomainSaving] = useState(false);
+  const [domainResult, setDomainResult] = useState<{ domain: string; status: string; cnameTarget: string } | null>(null);
+  const [attachedDomain, setAttachedDomain] = useState(build.cloudflareDomain || '');
 
   const liveLink = build.cloudflareUrl || build.netlifyUrl || build.previewUrl;
   const fullShareUrl = liveLink.startsWith('http') ? liveLink : `${window.location.origin}${liveLink}`;
@@ -315,6 +320,17 @@ export const SiteCard: React.FC<SiteCardProps> = ({
                   {[
                     { icon: <Copy size={13} />, label: 'Copy preview link', action: copyLink },
                     { icon: <Globe size={13} />, label: build.cloudflareUrl || build.netlifyUrl ? 'Republish' : 'Publish link', action: () => onPublish(build) },
+                    ...(build.cloudflareProject
+                      ? [{
+                          icon: <ExternalLink size={13} />,
+                          label: attachedDomain ? `Domain: ${attachedDomain}` : 'Custom domain',
+                          action: () => {
+                            setDomainInput(attachedDomain || build.cloudflareDomain || '');
+                            setDomainResult(null);
+                            setDomainOpen(true);
+                          },
+                        }]
+                      : []),
                     { icon: <Mail size={13} />, label: 'Send to client', action: () => onEmail(build) },
                     { icon: <BookOpen size={13} />, label: 'How it was made', action: () => onStory(build) },
                     { icon: <ImageIcon size={13} />, label: 'Add my photos', action: () => onOwnPhotos(build) },
@@ -394,6 +410,62 @@ export const SiteCard: React.FC<SiteCardProps> = ({
           </div>
         </div>
       </div>
+
+      {domainOpen && (
+        <div
+          style={{ position: 'fixed', inset: 0, zIndex: 140, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+          onClick={() => setDomainOpen(false)}
+        >
+          <div
+            style={{ width: '100%', maxWidth: 420, borderRadius: 16, border: '1px solid var(--line)', background: 'var(--surface)', padding: 20 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 style={{ fontSize: 16.5, fontWeight: 600, margin: '0 0 6px' }}>Attach custom domain</h3>
+            <p style={{ fontSize: 12.5, color: 'var(--muted)', margin: '0 0 14px', lineHeight: 1.45 }}>
+              Link a domain to Cloudflare Pages project <code style={{ fontFamily: 'Geist Mono, monospace', fontSize: 11.5 }}>{build.cloudflareProject}</code>.
+            </p>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setDomainSaving(true);
+                try {
+                  const res = await api.attachCloudflareDomain(build.id, domainInput);
+                  setAttachedDomain(res.domain);
+                  setDomainResult({ domain: res.domain, status: res.status, cnameTarget: res.cnameTarget });
+                  onNotify(`Attached ${res.domain} to Cloudflare Pages`);
+                } catch (err) {
+                  onNotify(err instanceof Error ? err.message : 'Could not attach domain', true);
+                } finally {
+                  setDomainSaving(false);
+                }
+              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+            >
+              <input
+                type="text"
+                value={domainInput}
+                onChange={(e) => setDomainInput(e.target.value)}
+                placeholder="www.clientdomain.com"
+                style={{ width: '100%', padding: '9px 12px', borderRadius: 10, border: '1px solid var(--line)', background: 'var(--raised)', color: 'var(--text)', fontSize: 13, fontFamily: 'Geist Mono, monospace' }}
+              />
+              {domainResult && (
+                <div style={{ padding: 11, borderRadius: 10, border: '1px solid var(--line)', background: 'var(--raised)', fontSize: 12, lineHeight: 1.5 }}>
+                  <div><strong>Status:</strong> {domainResult.status}</div>
+                  <div>
+                    <strong>DNS record:</strong> Add a <code>CNAME</code> pointing <code>{domainResult.domain}</code> to <code>{domainResult.cnameTarget}</code>.
+                  </div>
+                </div>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                <button type="button" className="btn-ghost" onClick={() => setDomainOpen(false)}>Close</button>
+                <button type="submit" className="btn-primary" disabled={domainSaving || !domainInput.trim()}>
+                  {domainSaving ? 'Attaching...' : 'Attach domain'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </article>
   );
 };

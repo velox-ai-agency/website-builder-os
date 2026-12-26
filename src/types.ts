@@ -120,6 +120,7 @@ export interface WebsiteBuild {
   netlifySiteId?: string;
   cloudflareUrl?: string;
   cloudflareProject?: string;
+  cloudflareDomain?: string;
   clientId?: string;
   clientName?: string;
   parentId?: string;
@@ -140,6 +141,9 @@ export interface WebsiteBuild {
   stitchProjectId?: string;
   stitchScreenId?: string;
   stitchScreenshotUrl?: string;
+  seoEnabled?: boolean;
+  seoKeyword?: string;
+  seoLocation?: string;
 }
 
 export interface Run {
@@ -184,6 +188,9 @@ export interface Run {
     extraLangs: string[];
     notes: string;
     c21: boolean;
+    seoEnabled?: boolean;
+    seoKeyword?: string;
+    seoLocation?: string;
   };
   builds: string[]; // WebsiteBuild IDs
   repurposeFrom?: string;
@@ -292,6 +299,35 @@ export interface FlowPromptItem {
   cliCommand?: string;
 }
 
+export interface SeoCheckItem {
+  id: string;
+  label: string;
+  category: 'seo' | 'aeo' | 'files';
+  status: 'pass' | 'warn' | 'fail';
+  detail: string;
+}
+
+export interface SeoAuditReport {
+  score: number;
+  title: string;
+  description: string;
+  canonical: string;
+  schemaTypes: string[];
+  faqCount: number;
+  checks: SeoCheckItem[];
+  files: {
+    robots: boolean;
+    sitemap: boolean;
+    llms: boolean;
+  };
+  robotsContent?: string;
+  sitemapContent?: string;
+  llmsContent?: string;
+  robotsUrl?: string;
+  sitemapUrl?: string;
+  llmsUrl?: string;
+}
+
 export interface StoryData {
   build: WebsiteBuild;
   run: Run;
@@ -300,6 +336,7 @@ export interface StoryData {
   reviewScores: { label: string; score: number; note: string }[];
   brandKit?: BrandKit;
   flowPrompts?: FlowPromptItem[];
+  seoReport?: SeoAuditReport;
 }
 
 export interface SavedDesignItem {
