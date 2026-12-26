@@ -28,7 +28,7 @@ export function buildGflowCommand(prompt: string, aspectRatio: string, outFile: 
   const safePrompt = prompt.replace(/"/g, '\\"').replace(/\r?\n/g, ' ');
   const safeRatio = ALLOWED_ASPECTS.has(aspectRatio) ? aspectRatio : '16:9';
   const safeOut = path.basename(outFile);
-  return `gflow image t2i "${safePrompt}" --aspect ${safeRatio} -o ${safeOut}`;
+  return `gflow image t2i "${safePrompt}" --aspect ${safeRatio} --out-file ${safeOut}`;
 }
 
 export async function detectGflow(customBin?: string): Promise<GflowStatus> {
@@ -103,7 +103,7 @@ export async function runGflowImage(opts: {
   try {
     await execFileAsync(
       bin,
-      ['image', 't2i', opts.prompt, '--aspect', ratio, '-o', opts.outPath],
+      ['image', 't2i', opts.prompt, '--aspect', ratio, '--out-file', opts.outPath],
       { timeout: 120000, windowsHide: true }
     );
 

@@ -75,12 +75,92 @@ export function sanitizeError(err: unknown): string {
     .slice(0, 320);
 }
 
+export const DEFAULT_AI_TIMEOUT_MS = 240_000;
+export const AI_IDLE_TIMEOUT_MS = 90_000;
+
 export interface AskOptions {
   model?: string;
   systemInstruction?: string;
   signal?: AbortSignal;
   timeoutMs?: number;
+  idleTimeoutMs?: number;
 }
+
+function createTimeoutError(): DOMException {
+  return new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+}
+
+function extractMessageContent(content: unknown): string {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((c) => {
+        if (typeof c === 'string') return c;
+        if (c && typeof c === 'object' && 'text' in c) {
+          return String((c as { text?: unknown }).text || '');
+        }
+        return '';
+      })
+      .join('');
+  }
+  return '';
+}
+
+function extractOpenAIJsonResponse(data: {
+  choices?: { message?: { content?: unknown } }[];
+  error?: { message?: string } | string;
+}): string {
+  if (data.error) {
+    throw new Error(typeof data.error === 'string' ? data.error : data.error.message || 'Provider error');
+  }
+  const text = extractMessageContent(data.choices?.[0]?.message?.content);
+  if (!text.trim()) {
+    throw new Error('Provider returned an empty response.');
+  }
+  return text.trim();
+}
+
+const REPETITION_MIN_BLOCK = 200;
+const REPETITION_MIN_REPEATS = 3;
+const REPETITION_TAIL_WINDOW = 6000;
+const REPETITION_CHECK_INTERVAL = 120;
+
+/**
+ * Detects a degenerate repetition loop at the tail of streamed model output:
+ * a 200+ char non-trivial block repeating 3+ times consecutively.
+ */
+export function detectRepetitionLoop(text: string): number | null {
+  const minLen = REPETITION_MIN_BLOCK * REPETITION_MIN_REPEATS;
+  if (text.length < minLen) return null;
+
+  const tail = text.length > REPETITION_TAIL_WINDOW ? text.slice(-REPETITION_TAIL_WINDOW) : text;
+  const tLen = tail.length;
+  const anchor = tail.slice(tLen - REPETITION_MIN_BLOCK);
+
+  let searchFrom = tLen - REPETITION_MIN_BLOCK - 1;
+  for (let tries = 0; tries < 6 && searchFrom >= 0; tries++) {
+    const prevIdx = tail.lastIndexOf(anchor, searchFrom);
+    if (prevIdx < 0) break;
+
+    const period = tLen - REPETITION_MIN_BLOCK - prevIdx;
+    if (period >= REPETITION_MIN_BLOCK && tLen >= period * REPETITION_MIN_REPEATS) {
+      const b1 = tail.slice(tLen - period);
+      const b2 = tail.slice(tLen - period * 2, tLen - period);
+      const b3 = tail.slice(tLen - period * 3, tLen - period * 2);
+      if (b1 === b2 && b2 === b3) {
+        // Ignore trivial separator banners (e.g. repeated spaces, dashes, or equals)
+        const trimmed = b1.trim();
+        if (trimmed.length >= 60 && new Set(trimmed).size >= 6) {
+          return period;
+        }
+      }
+    }
+    searchFrom = prevIdx - 1;
+  }
+  return null;
+}
+
+const DEFAULT_FREQUENCY_PENALTY = 0.2;
 
 async function callOpenAICompatible(opts: {
   baseUrl: string;
@@ -90,6 +170,8 @@ async function callOpenAICompatible(opts: {
   systemInstruction?: string;
   jsonMode?: boolean;
   timeoutMs?: number;
+  idleTimeoutMs?: number;
+  signal?: AbortSignal;
 }): Promise<string> {
   const endpoint = buildChatCompletionsUrl(opts.baseUrl);
   const messages: { role: 'system' | 'user'; content: string }[] = [];
@@ -98,53 +180,210 @@ async function callOpenAICompatible(opts: {
   }
   messages.push({ role: 'user', content: opts.prompt });
 
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'text/event-stream, application/json',
+  };
   if (opts.apiKey && opts.apiKey.trim()) {
     headers['Authorization'] = `Bearer ${opts.apiKey.trim()}`;
   }
 
-  const doRequest = async (withJsonFormat: boolean) => {
+  const totalTimeoutMs = opts.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS;
+  const idleTimeoutMs = opts.idleTimeoutMs ?? Math.min(AI_IDLE_TIMEOUT_MS, totalTimeoutMs);
+  const controller = new AbortController();
+  let totalTimer: ReturnType<typeof setTimeout> | undefined;
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+
+  const resetIdleTimer = () => {
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      controller.abort(createTimeoutError());
+    }, idleTimeoutMs);
+  };
+
+  const onExternalAbort = () => {
+    controller.abort(opts.signal?.reason ?? new DOMException('The operation was aborted', 'AbortError'));
+  };
+
+  if (opts.signal) {
+    if (opts.signal.aborted) {
+      throw opts.signal.reason ?? new DOMException('The operation was aborted', 'AbortError');
+    }
+    opts.signal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+
+  totalTimer = setTimeout(() => {
+    controller.abort(createTimeoutError());
+  }, totalTimeoutMs);
+  resetIdleTimer();
+
+  const doRequest = async (withJsonFormat: boolean, withFrequencyPenalty: boolean) => {
+    resetIdleTimer();
     const body: Record<string, unknown> = {
       model: opts.model,
       messages,
-      stream: false,
+      stream: true,
     };
+    if (withFrequencyPenalty) {
+      body.frequency_penalty = DEFAULT_FREQUENCY_PENALTY;
+    }
     if (withJsonFormat) {
       body.response_format = { type: 'json_object' };
     }
-    const r = await fetch(endpoint, {
+    return fetch(endpoint, {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(opts.timeoutMs || 90000),
+      signal: controller.signal,
     });
-    return r;
   };
 
-  let res = await doRequest(Boolean(opts.jsonMode));
-  // Some OpenAI-compatible servers / local agents reject response_format: json_object
-  if (!res.ok && opts.jsonMode && (res.status === 400 || res.status === 422)) {
-    res = await doRequest(false);
+  try {
+    let withJsonFormat = Boolean(opts.jsonMode);
+    let withFrequencyPenalty = true;
+    let res = await doRequest(withJsonFormat, withFrequencyPenalty);
+    let errText = '';
+    // Some OpenAI-compatible servers reject response_format or frequency_penalty with 400/422
+    for (let retry = 0; retry < 2 && !res.ok && (res.status === 400 || res.status === 422); retry++) {
+      errText = await res.text().catch(() => '');
+      const lower = errText.toLowerCase();
+      if (withFrequencyPenalty && (lower.includes('frequency_penalty') || lower.includes('frequency penalty'))) {
+        withFrequencyPenalty = false;
+      } else if (withJsonFormat) {
+        withJsonFormat = false;
+      } else if (withFrequencyPenalty) {
+        withFrequencyPenalty = false;
+      } else {
+        break;
+      }
+      errText = '';
+      res = await doRequest(withJsonFormat, withFrequencyPenalty);
+    }
+    if (!res.ok) {
+      if (!errText) errText = await res.text().catch(() => '');
+      throw new Error(`Endpoint HTTP ${res.status}${errText ? `: ${sanitizeError(errText)}` : ''}`);
+    }
+
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    // Plain non-SSE JSON response (provider ignored stream: true)
+    if (contentType.includes('application/json') || !res.body) {
+      resetIdleTimer();
+      const data = (await res.json()) as {
+        choices?: { message?: { content?: unknown } }[];
+        error?: { message?: string } | string;
+      };
+      return extractOpenAIJsonResponse(data);
+    }
+
+    reader = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let lineBuf = '';
+    let rawAccum = '';
+    let streamedText = '';
+    let lastLoopCheckLen = 0;
+    let sawSseData = false;
+
+    const processLine = (rawLine: string) => {
+      const trimmed = rawLine.trim();
+      if (!trimmed || !trimmed.startsWith('data:')) return;
+      sawSseData = true;
+      const payload = trimmed.slice(5).trim();
+      if (!payload || payload === '[DONE]') return;
+
+      let parsed: {
+        choices?: {
+          delta?: { content?: unknown };
+          message?: { content?: unknown };
+        }[];
+        error?: { message?: string } | string;
+      };
+      try {
+        parsed = JSON.parse(payload);
+      } catch {
+        // Ignore non-JSON keepalive payloads
+        return;
+      }
+
+      if (parsed.error) {
+        throw new Error(typeof parsed.error === 'string' ? parsed.error : parsed.error.message || 'Provider error');
+      }
+
+      const deltaContent = parsed.choices?.[0]?.delta?.content;
+      if (deltaContent !== undefined && deltaContent !== null) {
+        streamedText += extractMessageContent(deltaContent);
+        return;
+      }
+      const msgContent = parsed.choices?.[0]?.message?.content;
+      if (msgContent !== undefined && msgContent !== null) {
+        streamedText += extractMessageContent(msgContent);
+      }
+    };
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      resetIdleTimer();
+      const chunk = decoder.decode(value, { stream: true });
+      if (!sawSseData) rawAccum += chunk;
+      lineBuf += chunk;
+      const lines = lineBuf.split(/\r?\n/);
+      lineBuf = lines.pop() ?? '';
+      for (const line of lines) {
+        processLine(line);
+      }
+      if (streamedText.length - lastLoopCheckLen >= REPETITION_CHECK_INTERVAL) {
+        lastLoopCheckLen = streamedText.length;
+        const loopPeriod = detectRepetitionLoop(streamedText);
+        if (loopPeriod !== null) {
+          const loopErr = new Error(
+            `Model output entered a repetition loop (${loopPeriod}-char block repeated 3x); aborting stream for failover.`
+          );
+          controller.abort(loopErr);
+          throw loopErr;
+        }
+      }
+    }
+
+    const tail = decoder.decode();
+    if (tail) {
+      if (!sawSseData) rawAccum += tail;
+      lineBuf += tail;
+    }
+    if (lineBuf) processLine(lineBuf);
+
+    if (!sawSseData && !streamedText.trim() && rawAccum.trim()) {
+      let data: {
+        choices?: { message?: { content?: unknown } }[];
+        error?: { message?: string } | string;
+      } | null = null;
+      try {
+        data = JSON.parse(rawAccum.trim());
+      } catch {
+        data = null;
+      }
+      if (data) {
+        return extractOpenAIJsonResponse(data);
+      }
+    }
+
+    if (!streamedText.trim()) {
+      throw new Error('Provider returned an empty response.');
+    }
+    return streamedText.trim();
+  } catch (err) {
+    if (controller.signal.aborted && controller.signal.reason) {
+      throw controller.signal.reason;
+    }
+    throw err;
+  } finally {
+    if (totalTimer) clearTimeout(totalTimer);
+    if (idleTimer) clearTimeout(idleTimer);
+    if (opts.signal) opts.signal.removeEventListener('abort', onExternalAbort);
+    if (reader) {
+      reader.cancel().catch(() => {});
+    }
   }
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Endpoint HTTP ${res.status}${errText ? `: ${sanitizeError(errText)}` : ''}`);
-  }
-  const data = (await res.json()) as {
-    choices?: { message?: { content?: string | { text?: string }[] } }[];
-    error?: { message?: string } | string;
-  };
-  if (data.error) {
-    throw new Error(typeof data.error === 'string' ? data.error : data.error.message || 'Provider error');
-  }
-  const content = data.choices?.[0]?.message?.content;
-  const text = Array.isArray(content)
-    ? content.map((c) => (typeof c === 'string' ? c : c.text || '')).join('')
-    : String(content || '');
-  if (!text.trim()) {
-    throw new Error('Provider returned an empty response.');
-  }
-  return text.trim();
 }
 
 export async function testOpenAICompatible(opts: {
@@ -265,6 +504,8 @@ async function callSingleText(provider: AiProviderId, prompt: string, opts: AskO
       prompt,
       systemInstruction: opts.systemInstruction,
       timeoutMs: opts.timeoutMs,
+      idleTimeoutMs: opts.idleTimeoutMs,
+      signal: opts.signal,
     });
   }
   if (provider === 'llm') {
@@ -276,6 +517,8 @@ async function callSingleText(provider: AiProviderId, prompt: string, opts: AskO
       prompt,
       systemInstruction: opts.systemInstruction,
       timeoutMs: opts.timeoutMs,
+      idleTimeoutMs: opts.idleTimeoutMs,
+      signal: opts.signal,
     });
   }
   const ai = getClient();
@@ -333,6 +576,8 @@ async function callSingleJson(
       systemInstruction: sys,
       jsonMode: true,
       timeoutMs: opts.timeoutMs,
+      idleTimeoutMs: opts.idleTimeoutMs,
+      signal: opts.signal,
     });
   }
   const ai = getClient();

@@ -5,6 +5,7 @@
  */
 
 const STITCH_MCP_URL = 'https://stitch.googleapis.com/mcp';
+export const STITCH_GENERATE_TIMEOUT_MS = 240_000;
 
 function redactKey(text: string, apiKey?: string): string {
   let out = String(text || '');
@@ -219,7 +220,7 @@ export async function generateWithStitch(opts: {
     genArgs.modelId = opts.modelId.trim();
   }
 
-  const generated = await callStitchMcp(apiKey, 'generate_screen_from_text', genArgs, 120000);
+  const generated = await callStitchMcp(apiKey, 'generate_screen_from_text', genArgs, STITCH_GENERATE_TIMEOUT_MS);
 
   const screenIdVal = findDeep(
     generated,
